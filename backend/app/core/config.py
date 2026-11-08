@@ -1,0 +1,153 @@
+"""Application settings with fail-fast validation.
+
+`Settings` only parses and types values. `validate_settings` / `get_settings` then
+check that everything required for the *enabled* features is present and report ALL
+problems at once, so a misconfigured deployment shows every missing variable in one
+error instead of one per restart. Secret values never appear in errors or repr().
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Annotated, Literal
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+from app.core.exceptions import ConfigError
+
+MIN_SECRET_LENGTH = 32
+# Placeholders point at a closed local port so an unconfigured service fails fast and loudly.
+UNSET_DATABASE_URL = "postgresql+asyncpg://travelmate:unset@127.0.0.1:1/travelmate"
+UNSET_REDIS_URL = "redis://127.0.0.1:1/0"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # Core
+    environment: Literal["development", "test", "production"] = "development"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    app_base_url: str = "http://localhost:8501"
+    api_base_url: str = "http://localhost:8000"
+    cors_allowed_origins: Annotated[list[str], NoDecode] = ["http://localhost:8501"]
+    health_probe_timeout_seconds: float = Field(2.0, gt=0, le=30)
+
+    # Secrets
+    secret_key: SecretStr = SecretStr("")
+    jwt_secret_key: SecretStr = SecretStr("")
+    access_token_ttl_minutes: int = Field(15, ge=1, le=60)
+    refresh_token_ttl_days: int = Field(7, ge=1, le=90)
+
+    # Data stores
+    database_url: str = UNSET_DATABASE_URL
+    redis_url: str = UNSET_REDIS_URL
+
+    # OpenAI (opt-in: no key is required until LLM_ENABLED=true)
+    llm_enabled: bool = False
+    openai_api_key: SecretStr = SecretStr("")
+    openai_model_fast: str = ""
+    openai_model_reasoning: str = ""
+    llm_timeout_seconds: int = Field(60, ge=5, le=300)
+    llm_max_retries: int = Field(3, ge=0, le=6)
+    run_token_budget: int = Field(200_000, ge=1_000)
+
+    # Google ADK specialists: run in the main process, or via the separate adk_service/ if needed
+    adk_mode: Literal["in_process", "service"] = "in_process"
+    adk_service_url: str = ""
+
+    # Workflow limits
+    max_revisions: int = Field(2, ge=0, le=5)
+    node_timeout_seconds: int = Field(90, ge=5)
+    run_timeout_seconds: int = Field(600, ge=30)
+    user_daily_run_limit: int = Field(5, ge=1)
+
+    # LangSmith
+    langsmith_tracing: bool = False
+    langsmith_api_key: SecretStr = SecretStr("")
+    langsmith_project: str = "TravelMate-AI"
+    trace_redaction_enabled: bool = True
+
+    # Providers (credentials needed only for the provider selected)
+    flights_provider: Literal["demo", "amadeus"] = "demo"
+    hotels_provider: Literal["demo", "amadeus"] = "demo"
+    weather_provider: Literal["open_meteo", "openweather"] = "open_meteo"
+    currency_provider: Literal["frankfurter", "exchangerate_api"] = "frankfurter"
+    amadeus_client_id: str = ""
+    amadeus_client_secret: SecretStr = SecretStr("")
+    weather_api_key: SecretStr = SecretStr("")
+    currency_api_key: SecretStr = SecretStr("")
+    nominatim_user_agent: str = "TravelMateAI/0.1"
+
+    @field_validator("cors_allowed_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    def problems(self) -> list[str]:
+        """Every configuration problem for the enabled features (empty list = valid)."""
+        found: list[str] = []
+
+        def need(name: str, value: str | SecretStr, why: str) -> None:
+            raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+            if not raw.strip():
+                found.append(f"{name.upper()} is required ({why})")
+
+        for name in ("secret_key", "jwt_secret_key"):
+            raw = getattr(self, name).get_secret_value()
+            if not raw:
+                found.append(f"{name.upper()} is required (signing secret)")
+            elif len(raw) < MIN_SECRET_LENGTH:
+                found.append(f"{name.upper()} must be at least {MIN_SECRET_LENGTH} characters")
+        if self.secret_key.get_secret_value() and (
+            self.secret_key.get_secret_value() == self.jwt_secret_key.get_secret_value()
+        ):
+            found.append("SECRET_KEY and JWT_SECRET_KEY must be different values")
+
+        if self.environment != "test":
+            if self.database_url == UNSET_DATABASE_URL:
+                found.append("DATABASE_URL is required (PostgreSQL connection)")
+            if self.redis_url == UNSET_REDIS_URL:
+                found.append("REDIS_URL is required (cache, queue and rate limits)")
+
+        if self.llm_enabled:
+            need("openai_api_key", self.openai_api_key, "LLM_ENABLED=true")
+            need("openai_model_fast", self.openai_model_fast, "LLM_ENABLED=true")
+            need("openai_model_reasoning", self.openai_model_reasoning, "LLM_ENABLED=true")
+        if self.adk_mode == "service":
+            need("adk_service_url", self.adk_service_url, "ADK_MODE=service")
+        if self.langsmith_tracing:
+            need("langsmith_api_key", self.langsmith_api_key, "LANGSMITH_TRACING=true")
+        if "amadeus" in (self.flights_provider, self.hotels_provider):
+            need("amadeus_client_id", self.amadeus_client_id, "an Amadeus provider is enabled")
+            need("amadeus_client_secret", self.amadeus_client_secret, "an Amadeus provider is enabled")
+        if self.weather_provider == "openweather":
+            need("weather_api_key", self.weather_api_key, "WEATHER_PROVIDER=openweather")
+        if self.currency_provider == "exchangerate_api":
+            need("currency_api_key", self.currency_api_key, "CURRENCY_PROVIDER=exchangerate_api")
+
+        if self.is_production:
+            if "*" in self.cors_allowed_origins:
+                found.append("CORS_ALLOWED_ORIGINS must not contain '*' in production")
+            if not self.app_base_url.startswith("https://"):
+                found.append("APP_BASE_URL must use https in production")
+        return found
+
+
+def validate_settings(settings: Settings) -> Settings:
+    """Raise ConfigError listing every problem; never includes secret values."""
+    problems = settings.problems()
+    if problems:
+        raise ConfigError("Invalid configuration:\n  - " + "\n  - ".join(problems))
+    return settings
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return validate_settings(Settings())

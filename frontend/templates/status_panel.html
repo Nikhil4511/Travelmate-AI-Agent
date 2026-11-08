@@ -1,0 +1,17 @@
+<section class="tm-card" aria-labelledby="tm-status-title">
+  <h2 id="tm-status-title">{{ title }}</h2>
+  <p>{{ message }}</p>
+  {% if rows %}
+  <ul class="tm-status-list">
+    {% for row in rows %}
+    <li class="tm-status-row">
+      <span class="tm-status-name">{{ row.name }}</span>
+      <span>
+        <span class="tm-status-meta">{{ row.meta }}</span>
+        <span class="tm-badge tm-badge--{{ row.kind }}">{{ row.label }}</span>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

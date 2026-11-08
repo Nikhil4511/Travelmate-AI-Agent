@@ -1,0 +1,76 @@
+/* Reusable components. Class prefix: tm- */
+.tm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tm-space-4);
+  padding: var(--tm-space-4) var(--tm-space-6);
+  background: linear-gradient(135deg, var(--tm-navy-900), var(--tm-navy-700));
+  color: #ffffff;
+  border-radius: var(--tm-radius-lg);
+  box-shadow: var(--tm-shadow-md);
+}
+
+.tm-brand {
+  font-size: var(--tm-text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tm-tagline {
+  font-size: var(--tm-text-sm);
+  color: #c9d6f2;
+}
+
+.tm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-2);
+  padding: var(--tm-space-1) var(--tm-space-3);
+  border-radius: var(--tm-radius-pill);
+  font-size: var(--tm-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tm-badge--ok { background: var(--tm-success-bg); color: var(--tm-success); }
+.tm-badge--warn { background: var(--tm-warning-bg); color: var(--tm-warning); }
+.tm-badge--down { background: var(--tm-danger-bg); color: var(--tm-danger); }
+
+.tm-card {
+  margin-top: var(--tm-space-6);
+  padding: var(--tm-space-6);
+  background: var(--tm-surface);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-radius-md);
+  box-shadow: var(--tm-shadow-sm);
+  transition: box-shadow var(--tm-duration) ease;
+}
+
+.tm-card:hover { box-shadow: var(--tm-shadow-md); }
+.tm-card h2 { margin: 0 0 var(--tm-space-2); font-size: var(--tm-text-lg); }
+.tm-card p { margin: 0 0 var(--tm-space-4); color: var(--tm-text-muted); }
+
+.tm-card ul.tm-status-list { list-style: none; margin: 0; padding: 0; }
+
+.tm-card ul.tm-status-list li.tm-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tm-space-3);
+  margin: 0;
+  padding: var(--tm-space-4) 0;
+  border-top: 1px solid var(--tm-border);
+}
+
+.tm-status-row > span:last-child { display: inline-flex; align-items: center; gap: var(--tm-space-3); }
+
+.tm-status-row:first-child { border-top: 0; }
+.tm-status-name { font-weight: 600; text-transform: capitalize; }
+.tm-status-meta { color: var(--tm-text-muted); font-size: var(--tm-text-sm); }
+
+@media (max-width: 640px) {
+  .tm-header { flex-direction: column; align-items: flex-start; padding: var(--tm-space-4); }
+  .tm-card { padding: var(--tm-space-4); }
+  .block-container { padding-left: var(--tm-space-4); padding-right: var(--tm-space-4); }
+}

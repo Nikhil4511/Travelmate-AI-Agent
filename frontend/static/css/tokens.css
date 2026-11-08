@@ -1,0 +1,79 @@
+/* TravelMate AI design tokens. Components must use these variables, never raw values. */
+:root {
+  /* Brand */
+  --tm-navy-900: #0b1530;
+  --tm-navy-800: #10204a;
+  --tm-navy-700: #1a2f63;
+  --tm-sky-500: #38bdf8;
+  --tm-amber-400: #fbbf24;
+
+  /* Semantic (light theme) */
+  --tm-bg: #f6f8fc;
+  --tm-surface: #ffffff;
+  --tm-surface-raised: #ffffff;
+  --tm-text: #0f172a;
+  --tm-text-muted: #51607a;
+  --tm-border: #e3e8f2;
+  --tm-primary: #2563eb;
+  --tm-primary-contrast: #ffffff;
+  --tm-success: #15803d;
+  --tm-success-bg: #dcfce7;
+  --tm-warning: #92400e;
+  --tm-warning-bg: #fef3c7;
+  --tm-danger: #b91c1c;
+  --tm-danger-bg: #fee2e2;
+
+  /* Typography */
+  --tm-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tm-text-xs: 0.75rem;
+  --tm-text-sm: 0.875rem;
+  --tm-text-md: 1rem;
+  --tm-text-lg: 1.25rem;
+  --tm-text-xl: 1.75rem;
+  --tm-text-2xl: 2.5rem;
+
+  /* Spacing (4px base) */
+  --tm-space-1: 4px;
+  --tm-space-2: 8px;
+  --tm-space-3: 12px;
+  --tm-space-4: 16px;
+  --tm-space-6: 24px;
+  --tm-space-8: 32px;
+  --tm-space-12: 48px;
+
+  /* Shape and depth */
+  --tm-radius-sm: 8px;
+  --tm-radius-md: 12px;
+  --tm-radius-lg: 20px;
+  --tm-radius-pill: 999px;
+  --tm-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --tm-shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+
+  /* Motion */
+  --tm-duration: 180ms;
+}
+
+:root[data-theme="dark"] {
+  --tm-bg: #0b1530;
+  --tm-surface: #10204a;
+  --tm-surface-raised: #1a2f63;
+  --tm-text: #e8eefc;
+  --tm-text-muted: #a9b8d8;
+  --tm-border: #27407f;
+  --tm-primary: #5b9dff;
+  --tm-primary-contrast: #0b1530;
+  --tm-success: #86efac;
+  --tm-success-bg: #14532d;
+  --tm-warning: #fde68a;
+  --tm-warning-bg: #78350f;
+  --tm-danger: #fecaca;
+  --tm-danger-bg: #7f1d1d;
+  --tm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --tm-shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tm-duration: 0ms;
+  }
+}

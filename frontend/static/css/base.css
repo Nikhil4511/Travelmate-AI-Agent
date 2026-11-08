@@ -1,0 +1,35 @@
+/* Base layer: removes default Streamlit chrome and applies tokens.
+   Streamlit's internal selectors can change between releases; re-check after upgrades. */
+.stApp {
+  background: var(--tm-bg);
+  color: var(--tm-text);
+  font-family: var(--tm-font-sans);
+}
+
+#MainMenu,
+footer,
+[data-testid="stToolbar"],
+[data-testid="stDecoration"] {
+  visibility: hidden;
+  height: 0;
+}
+
+.block-container {
+  max-width: 1120px;
+  padding-top: var(--tm-space-6);
+  padding-bottom: var(--tm-space-12);
+}
+
+h1, h2, h3 {
+  font-family: var(--tm-font-sans);
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--tm-primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--tm-sky-500);
+  outline-offset: 2px;
+}

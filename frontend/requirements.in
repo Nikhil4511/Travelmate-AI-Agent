@@ -1,0 +1,9 @@
+streamlit
+httpx
+pydantic
+pydantic-settings
+jinja2
+nh3
+plotly
+folium
+streamlit-folium

@@ -50,6 +50,12 @@ class NotFound(AppError):
     default_message = "The requested resource was not found."
 
 
+class ConflictError(AppError):
+    status_code = 409
+    error_code = "conflict"
+    default_message = "The request conflicts with existing data."
+
+
 class RateLimited(AppError):
     status_code = 429
     error_code = "rate_limited"

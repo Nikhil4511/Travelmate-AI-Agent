@@ -13,12 +13,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
 from app import __version__
-from app.api.routes import health
+from app.api.routes import admin, auth, health, trips
 from app.core.config import Settings, get_settings
 from app.core.error_handlers import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
+from app.core.security import PasswordService
 from app.database.session import create_engine, create_session_factory
+from app.middleware.body_limit import BodySizeLimitMiddleware
 from app.middleware.request_context import RequestContextMiddleware, SecurityHeadersMiddleware
+from app.services.auth import AuthService
+from app.services.email import LogOnlyEmailSender
+from app.services.rate_limit import RateLimiter
 
 logger = get_logger(__name__)
 
@@ -36,6 +41,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = engine
         app.state.session_factory = create_session_factory(engine)
         app.state.redis = redis
+        app.state.rate_limiter = RateLimiter(redis)
+        app.state.auth_service = AuthService(
+            settings, app.state.session_factory, PasswordService(settings), app.state.rate_limiter,
+            LogOnlyEmailSender(settings),
+        )
         logger.info("app_started", environment=settings.environment, version=__version__)
         try:
             yield
@@ -54,6 +64,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
 
+    # Innermost: rejects oversized bodies; the middlewares below still add request-id and security headers to its 413.
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
     # Last added = outermost. CORS wraps everything so even error responses carry CORS headers.
     app.add_middleware(SecurityHeadersMiddleware, enable_hsts=settings.is_production)
     app.add_middleware(RequestContextMiddleware)
@@ -69,4 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(health.router)
+    app.include_router(auth.router)
+    app.include_router(admin.router)
+    app.include_router(trips.router)
     return app

@@ -22,6 +22,15 @@ ROOT = Path(__file__).resolve().parent.parent
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 
+class CheckFailed(Exception):
+    """A live check did not meet its expectation (explicit raise, so it survives `python -O`)."""
+
+
+def require(condition: object, message: str) -> None:
+    if not condition:
+        raise CheckFailed(message)
+
+
 def load_dotenv_values() -> None:
     env_file = ROOT / ".env"
     if not env_file.exists():
@@ -42,7 +51,7 @@ async def check_langchain(model: str) -> None:
 
     llm = ChatOpenAI(model=model, timeout=60, max_retries=1).with_structured_output(City)
     result = await llm.ainvoke("Give the city Lisbon and its country.")
-    assert isinstance(result, City) and "portugal" in result.country.lower(), result
+    require(isinstance(result, City) and "portugal" in result.country.lower(), f"unexpected result: {result!r}")
     print(f"  OK  LangChain structured output -> {result.name}, {result.country}")
 
 
@@ -76,8 +85,8 @@ async def check_adk(model: str) -> None:
     ):
         if event.is_final_response() and event.content and event.content.parts:
             final = "".join(p.text or "" for p in event.content.parts)
-    assert calls, "ADK did not execute the function tool"
-    assert final.strip(), "empty final answer"
+    require(calls, "ADK did not execute the function tool")
+    require(final.strip(), "empty final answer")
     print(f"  OK  ADK + LiteLLM + tool call (tool called with {calls[0]!r}) -> {final.strip()[:80]!r}")
 
 

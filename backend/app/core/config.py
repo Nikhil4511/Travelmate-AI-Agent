@@ -39,6 +39,24 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: int = Field(15, ge=1, le=60)
     refresh_token_ttl_days: int = Field(7, ge=1, le=90)
 
+    # Authentication (server-managed opaque sessions; see docs/decisions/0001-bff-session-auth.md)
+    session_idle_timeout_minutes: int = Field(30, ge=1, le=1440)
+    session_absolute_lifetime_hours: int = Field(168, ge=1, le=720)
+    login_max_failures: int = Field(5, ge=3, le=20)
+    login_lockout_minutes: int = Field(15, ge=1, le=1440)
+    auth_rate_limit_per_minute: int = Field(10, ge=1, le=1000)  # per client IP, on /auth/* endpoints
+    # Streamlit (BFF) is the only caller, so end-user IPs arrive in X-Forwarded-For. Trust it ONLY when the API is
+    # reachable solely from the trusted frontend/proxy; otherwise a client could spoof it to dodge per-IP limits.
+    trust_forwarded_for: bool = False
+    password_reset_ttl_minutes: int = Field(30, ge=5, le=120)
+    # Argon2id (defaults follow the RFC 9106 "low memory" profile; production floor enforced in problems())
+    argon2_time_cost: int = Field(3, ge=1, le=10)
+    argon2_memory_cost_kib: int = Field(65_536, ge=8)
+    argon2_parallelism: int = Field(4, ge=1, le=16)
+
+    max_request_body_bytes: int = Field(1_000_000, ge=1_024)
+    max_trips_per_user: int = Field(200, ge=1)
+
     # Data stores
     database_url: str = UNSET_DATABASE_URL
     redis_url: str = UNSET_REDIS_URL
@@ -133,6 +151,8 @@ class Settings(BaseSettings):
             need("currency_api_key", self.currency_api_key, "CURRENCY_PROVIDER=exchangerate_api")
 
         if self.is_production:
+            if self.argon2_memory_cost_kib < 19_456 or self.argon2_time_cost < 2:
+                found.append("ARGON2 cost too low for production (need memory >= 19456 KiB and time_cost >= 2)")
             if "*" in self.cors_allowed_origins:
                 found.append("CORS_ALLOWED_ORIGINS must not contain '*' in production")
             if not self.app_base_url.startswith("https://"):

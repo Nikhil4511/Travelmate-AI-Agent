@@ -19,7 +19,15 @@
 
 - [!] PENDING owner verification, NOT PASSED: real-OpenAI check (`scripts/live_openai_check.py`) and `docker compose up`
 
-## Phases 3 to 14
-- [ ] Auth, DB models/migrations, RBAC, ownership  - [ ] LLM gateway  - [ ] 10 agents  - [ ] LangGraph
+## Phase 3: Authentication and Database
+- [x] 19 models + Alembic migration (tested up/down/drift on real PostgreSQL)
+- [x] Registration, login, logout, password change/reset, Argon2id, server-side sessions, lockout, rate limits
+- [x] Ownership-scoped trips CRUD (identical 404), RBAC (admin only via script), body-size limit
+- [x] Security test suite (IDOR, route-walk auth coverage, token tampering, injection, CORS). 191 backend tests passed
+- [~] Migrations in Docker/compose written, [!] NOT run (no Docker daemon)
+- [!] Password-reset email delivery: no provider yet (log-only in development)
+
+## Phases 4 to 14
+- [ ] LLM gateway  - [ ] 10 agents  - [ ] LangGraph
 - [ ] ADK adapter  - [ ] Real providers  - [ ] Travel intelligence  - [ ] Premium frontend (14 pages)
 - [ ] Integration  - [ ] LangSmith  - [ ] Security audit  - [ ] Deployment

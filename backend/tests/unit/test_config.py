@@ -56,8 +56,9 @@ def test_production_rules():
     with pytest.raises(ConfigError) as exc:
         validate_settings(make_settings(environment="production", cors_allowed_origins=["*"], **REAL_URLS))
     assert "CORS" in str(exc.value) and "APP_BASE_URL" in str(exc.value)
+    strong = dict(argon2_time_cost=3, argon2_memory_cost_kib=65_536, argon2_parallelism=4)
     validate_settings(make_settings(environment="production", cors_allowed_origins=["https://a.example"],
-                                    app_base_url="https://a.example", **REAL_URLS))
+                                    app_base_url="https://a.example", **strong, **REAL_URLS))
 
 
 def test_secrets_never_leak_into_repr_or_errors():

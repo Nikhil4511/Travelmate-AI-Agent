@@ -210,7 +210,53 @@ lock regenerated with existing pins preserved (added only mcp, mcp-types, sse-st
 
 ---
 
-## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose still NOT RUN)
+## Phase 5: Individual Agents: built and unit-tested offline; real-model behaviour of the three LLM agents NOT verified
+
+### Design rule (the interview answer)
+The LLM does language and judgement (Coordinator, Destination Research, Itinerary). Plain Python does facts and arithmetic
+(Flights, Hotels, Weather, Local Discovery, Budget, Critic, Final). So "never invent prices/ratings/availability" and "no
+LLM arithmetic" are enforced by code and tests, not by prompt wording. Each agent returns `AgentResult` (status OK /
+NEEDS_INPUT / FAILED, user-safe error, warnings, token usage) and turns expected failures into a FAILED result instead of crashing.
+
+### The ten agents (`backend/app/agents/`)
+1. **Coordinator**: model extracts `TripIntent`; missing/invalid items (past dates, end before start, >90 days) and the
+   clarification questions are decided in Python, so the model cannot skip a question. Defaults are shown as assumptions.
+2. **Destination Research**: model knowledge only; `grounding="model_knowledge_unverified"` and `sources=[]` are set by code;
+   links and long output are rejected. Real cited research needs a search provider (later phase).
+3. **Flights**, 4. **Hotels**: provider data ranked in Python; provenance, demo disclaimer, absent ratings/links preserved;
+   totals computed with Decimal. 5. **Weather**: suitability rules; forecasts kept apart from climate averages.
+6. **Local Discovery**: places from a provider, nearness by haversine. 7. **Budget**: Decimal arithmetic, stated basis per line,
+   placeholder allowances labelled ESTIMATED, incomplete when a component or currency conversion is missing, savings computed.
+8. **Itinerary**: model proposes using only discovered place ids; Python rules check ids, opening hours, overlaps, travel
+   feasibility, links and prices in text; one correction round (codes only), then FAILED rather than pass a bad plan.
+9. **Critic**: deterministic checks, verdict approve/revise/blocked, code-generated revision requests.
+10. **Final Response**: assembles the `TravelPlan` JSON (schema-validated round trip); the summary is a template over validated
+   values; demo data, unverified research and Critic findings are carried into `warnings`/`data_sources`.
+New contracts: weather/discovery providers and a currency converter, each with a labelled DEMO implementation (no real
+providers yet, so no live weather/places/exchange rates exist). Cross-currency budgets fail visibly without a converter.
+
+### Test evidence (run here)
+- Backend **378 passed** (was 271); ruff and mypy (92 files) clean. Agent tests: foundations 11, deterministic 34, LLM 42,
+  critic/final 20, including a chained run of all ten agents (no LangGraph yet) producing a valid labelled plan.
+- Bugs the tests found and fixed: budget reported an unconvertible flight twice (double conversion); a test of mine used the
+  wrong error code name; the first rounding test did not actually round.
+- Mutation checks: removing the travel-feasibility rule, the URL rejection, the over-budget check and half-up rounding each
+  made tests fail (the rounding mutation was first NOT caught; the test was strengthened and re-verified).
+- Offline harness: the new live check (check 5) ran green against a local replay server. That only proves the script is
+  wired correctly; it says nothing about the real model.
+
+### NOT verified
+- Whether the real OpenAI model produces schema-valid destination briefs and rule-valid itineraries (strict schemas with enums,
+  nested arrays and nullable fields are new). Run `python scripts\live_openai_check.py`: check 5 covers it. A failure here
+  may need prompt or schema changes, not just retries.
+- All weather, places, flights and hotels are DEMO data. No real providers exist yet.
+- LangGraph orchestration, revision loops, persistence of runs and agent logs, and the API endpoint are Phase 6 or later.
+- ADK is not used by any agent yet (the roadmap puts ADK specialists in a later phase).
+- Phase 5 is not committed.
+
+---
+
+## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
 runs them on their own machine and reports success.
@@ -219,6 +265,7 @@ runs them on their own machine and reports success.
 |---|---|---|---|---|
 | 1 | Real OpenAI + LangChain + Google ADK + LiteLLM + our gateway (structured output, tool loop) | `python scripts\live_openai_check.py` (needs `OPENAI_API_KEY`, `OPENAI_MODEL_FAST` in `.env`) | exit 0, four `OK` lines | **PASSED** (owner ran it on Windows 11, 2026-11-10: 4/4 OK, model `gpt-6-luna`, attempts=1 on every call) |
 | 2 | Docker Compose stack (now also runs migrations at backend start) | `docker compose up --build -d`, then `Invoke-RestMethod http://localhost:8000/health/ready` | all 5 services up/healthy; ready status with database and redis ok | **NOT RUN** |
+| 3 | Phase 5 agents against the real model (check 5 of the same script: Coordinator, Destination Research, Itinerary, then Critic; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints five `OK` lines) | exit 0, five `OK` lines, last line starts `OK  agents:` | **NOT RUN** (checks 1-4 passed earlier; check 5 did not exist then) |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.
 Only offline/local-process evidence exists today (fake OpenAI-protocol server; real PostgreSQL and Redis processes run

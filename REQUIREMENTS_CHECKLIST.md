@@ -32,7 +32,13 @@
 - [x] Prompt templates (versioned, injection-hardened), structured outputs with one repair, tool loop + demo-labelled travel tools
 - [x] Real-OpenAI acceptance of our strict schemas/tools: PASSED, run by the owner on 2026-11-10 (4/4 checks)
 
-## Phases 5 to 14
-- [ ] (LLM gateway done in Phase 4)  - [ ] 10 agents  - [ ] LangGraph
+## Phase 5: Individual Agents
+- [x] Ten agents built and tested one at a time (378 backend tests); chained run of all ten passes offline
+- [x] No invented prices/ratings/links (providers only), no LLM arithmetic (Decimal), prompt-injection hardening, itinerary rules
+- [!] Real-model run of Coordinator/Destination/Itinerary: NOT RUN (`scripts/live_openai_check.py` check 5, needs your key)
+- [ ] Real weather/places/currency/flight/hotel providers (agents currently use labelled DEMO data)
+
+## Phases 6 to 14
+- [ ] (LLM gateway done in Phase 4; individual agents done in Phase 5)  - [ ] LangGraph
 - [ ] ADK adapter  - [ ] Real providers  - [ ] Travel intelligence  - [ ] Premium frontend (14 pages)
 - [ ] Integration  - [ ] LangSmith  - [ ] Security audit  - [ ] Deployment

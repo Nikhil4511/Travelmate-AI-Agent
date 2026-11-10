@@ -5,6 +5,8 @@ Checks, in order:
   2. Google ADK agent -> LiteLLM -> OpenAI, including a function-tool round trip
   3. OUR gateway: strict json_schema structured output (TripIntent) with the shipped prompt
   4. OUR gateway: bounded tool loop calling the demo flight tool (answer must keep the demo label)
+  5. OUR agents: Coordinator -> Destination Research -> Itinerary against the real model (strict schemas,
+     itinerary rules), then Critic, using DEMO providers for places and weather
 
 Usage (from the repo root, backend venv active):
     python scripts/live_openai_check.py
@@ -158,6 +160,54 @@ async def check_gateway_tools(model: str) -> None:
     print(f"  OK  gateway tool loop ({len(result.usages)} model rounds), answer keeps the demo label")
 
 
+async def check_agents(model: str) -> None:
+    from datetime import date, timedelta
+
+    from app.agents.coordinator import run_coordinator_agent
+    from app.agents.critic import run_critic_agent
+    from app.agents.destination import run_destination_agent
+    from app.agents.discovery import run_discovery_agent
+    from app.agents.itinerary import run_itinerary_agent
+    from app.agents.weather import run_weather_agent
+    from app.services.discovery.demo import DemoDiscoveryProvider
+    from app.services.weather.demo import DemoWeatherProvider
+
+    gateway, today = make_gateway(model), date.today()
+    start = today + timedelta(days=30)
+    text = (f"Two of us want to go from Delhi to Lisbon from {start} to {start + timedelta(days=3)}. "
+            "Budget 3000 euros. We love food and history.")
+    coordinated = await run_coordinator_agent(gateway, text, today=today)
+    require(coordinated.ok and coordinated.data is not None,
+            f"coordinator: {coordinated.run.status.value} {coordinated.error or coordinated.data.missing}")
+    request = coordinated.data.request
+    require(request.nights == 3 and request.travelers == 2 and request.currency == "EUR",
+            f"coordinator extracted wrong values: nights={request.nights} travelers={request.travelers} "
+            f"currency={request.currency}")
+
+    brief = await run_destination_agent(gateway, request)
+    require(brief.ok and brief.data is not None, f"destination research: {brief.run.status.value} {brief.error}")
+    require(brief.data.sources == [] and brief.data.grounding == "model_knowledge_unverified",
+            "destination brief must stay labelled as unverified model knowledge")
+
+    weather = await run_weather_agent(DemoWeatherProvider(), request)
+    discovery = await run_discovery_agent(DemoDiscoveryProvider(), request)
+    require(weather.data is not None and discovery.data is not None, "demo providers failed")
+    itinerary = await run_itinerary_agent(gateway, request, discovery.data.places, weather.data)
+    require(itinerary.ok and itinerary.data is not None,
+            f"itinerary: {itinerary.run.status.value} code={itinerary.run.error_code} "
+            f"problems={itinerary.warnings} error={itinerary.error}")
+    critic = await run_critic_agent(request, itinerary=itinerary.data, places=discovery.data, weather=weather.data,
+                                    destination=brief.data)
+    require(critic.data is not None, "critic produced nothing")
+    errors = [i.code for i in critic.data.issues if i.severity == "error"]
+    # Missing flights/hotels/budget are expected here (not part of this check); itinerary errors are not.
+    unexpected = [e for e in errors if e not in ("MISSING_SECTION",)]
+    require(not unexpected, f"critic found itinerary errors: {unexpected}")
+    tokens = sum(r.run.tokens_in + r.run.tokens_out for r in (coordinated, brief, itinerary))
+    print(f"  OK  agents: coordinator ready, destination brief unverified-labelled, itinerary valid "
+          f"({len(itinerary.usages)} model call(s)), critic verdict={critic.data.verdict} ({tokens} tokens)")
+
+
 async def main() -> int:
     load_dotenv_values()
     model = os.environ.get("OPENAI_MODEL_FAST", "").strip()
@@ -171,7 +221,8 @@ async def main() -> int:
         return 2
     failures = 0
     checks = (("LangChain", check_langchain), ("ADK+LiteLLM", check_adk),
-              ("Gateway structured", check_gateway_structured), ("Gateway tools", check_gateway_tools))
+              ("Gateway structured", check_gateway_structured), ("Gateway tools", check_gateway_tools),
+              ("Agents", check_agents))
     for name, check in checks:
         try:
             await check(model)

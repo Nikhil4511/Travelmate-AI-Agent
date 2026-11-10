@@ -66,7 +66,9 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr = SecretStr("")
     openai_model_fast: str = ""
     openai_model_reasoning: str = ""
+    openai_base_url: str = ""  # optional proxy / compatible endpoint; empty = OpenAI's default
     llm_timeout_seconds: int = Field(60, ge=5, le=300)
+    llm_max_output_tokens: int = Field(4096, ge=64, le=32_768)
     llm_max_retries: int = Field(3, ge=0, le=6)
     run_token_budget: int = Field(200_000, ge=1_000)
 
@@ -138,6 +140,10 @@ class Settings(BaseSettings):
             need("openai_api_key", self.openai_api_key, "LLM_ENABLED=true")
             need("openai_model_fast", self.openai_model_fast, "LLM_ENABLED=true")
             need("openai_model_reasoning", self.openai_model_reasoning, "LLM_ENABLED=true")
+        if self.openai_base_url and not self.openai_base_url.startswith(("https://", "http://")):
+            found.append("OPENAI_BASE_URL must start with https:// or http://")
+        if self.is_production and self.openai_base_url.startswith("http://"):
+            found.append("OPENAI_BASE_URL must use https in production")
         if self.adk_mode == "service":
             need("adk_service_url", self.adk_service_url, "ADK_MODE=service")
         if self.langsmith_tracing:

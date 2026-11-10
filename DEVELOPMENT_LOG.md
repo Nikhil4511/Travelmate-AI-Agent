@@ -163,14 +163,61 @@ lock regenerated with existing pins preserved (added only mcp, mcp-types, sse-st
 
 ---
 
-## PENDING LOCAL VERIFICATION (NOT PASSED: owner has not run these yet)
+## Phase 4: OpenAI and LangChain: COMPLETE offline (real-OpenAI behaviour NOT verified, needs your key)
+
+### Built
+- **LLM gateway** (`app/llm/`): the only place that talks to OpenAI. Tiered models (fast/reasoning from env), our own bounded
+  retries with jittered backoff (SDK retries disabled so they are counted), hard per-call deadline, typed errors, per-run
+  token budget checked before each call, usage accounting (estimated and flagged when the provider reports none).
+- **Structured outputs:** strict `response_format=json_schema` built from the Pydantic model, parsed by us, ONE repair round
+  trip that shows the model field paths and rules but never the rejected values; refusals and truncated answers are not repaired.
+- **Prompt templates** (`app/agents/prompts/`): versioned files `templates/<name>.vN.md`, tag `name@vN#hash` for logs/traces,
+  safety preamble always prepended, variable values never parsed as templates, `untrusted()` delimits external text and
+  cannot be closed from inside. Path traversal in prompt names blocked.
+- **Tools** (`app/tools/travel.py`, `app/llm/tool_loop.py`): `search_flights`/`search_hotels` over the provider layer
+  (read-only). Model-made arguments are validated by the provider query models; errors go back to the model without echoing
+  values; provenance and demo disclaimer survive into the tool output, which is wrapped as untrusted data. The loop caps
+  steps and calls per step, refuses unknown tools and oversized arguments, shares the run budget, and survives a crashing tool.
+- **Error handling:** `LLMError` family with `retryable`; provider messages are never copied into user-facing text.
+- Config: `OPENAI_BASE_URL` (https required in production), `LLM_MAX_OUTPUT_TOKENS`; LLM env passed through compose.
+- Note: these files existed uncommitted in the working tree when Phase 4 began (written after the Phase 3 commit). I reviewed them,
+  found no tests, and added the tests below.
+
+### Test evidence (run here)
+- Backend **271 passed** (was 191), frontend 19 passed. `ruff`, `mypy` (70 files), `pip check`: clean.
+- New: prompts (27), gateway/errors/intent (32), tools and loop (15), config (1), and 5 wire-level tests where the real
+  `ChatOpenAI` talks HTTP to a local OpenAI-protocol server (strict schema and auth header sent, 429 retried exactly 3 HTTP
+  calls, 401 not retried, tool schemas sent, tool results returned).
+- Mutation check: breaking the retry predicate and removing the tool-output wrapper each made tests fail.
+- Found and fixed: test pollution (structlog bound to a closed captured stdout) now reset around every test.
+
+### Real OpenAI verification: PASSED by the owner (2026-11-10, Windows 11)
+- `scripts/live_openai_check.py`: LangChain structured output, ADK+LiteLLM tool call, gateway strict structured output
+  (468+193 tokens, origin left empty and listed as missing), gateway tool loop (2 rounds, demo label kept). Model `gpt-6-luna`.
+  I did not run this myself (no key in the sandbox); this is the owner's output.
+
+### Windows install fix (found by the owner)
+- The lock files were compiled on Linux, so `uvloop==0.23.0` had no platform marker and `pip install` failed on Windows
+  (uvloop has no Windows build). Regenerated all three locks with `uv pip compile --universal`: no package versions changed;
+  `uvloop` is now marked non-Windows, and `colorama`/`pywin32`/`tzdata` appear for Windows. Frontend `requirements.in`
+  regained `pytest` (the old lock had it, the `.in` had lost it). Verified here only by a dry-run resolve with
+  `--python-platform windows --only-binary :all:` (binary wheels exist for every pin); NOT yet installed on a real Windows machine.
+- Regenerate with: `uv pip compile requirements.in --universal --python-version 3.12 -o requirements.txt`.
+
+### NOT verified
+- `temperature` is deliberately not sent (reasoning models reject it).
+- Nothing calls the gateway from an HTTP route yet; agents arrive in Phase 5. Phase 4 is not committed.
+
+---
+
+## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose still NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
 runs them on their own machine and reports success.
 
 | # | Check | Command (Windows PowerShell) | Pass criterion | Status |
 |---|---|---|---|---|
-| 1 | Real OpenAI + LangChain + Google ADK + LiteLLM | `python scripts\live_openai_check.py` (needs `OPENAI_API_KEY`, `OPENAI_MODEL_FAST` in `.env`) | exit 0, two `OK` lines | **NOT RUN** |
+| 1 | Real OpenAI + LangChain + Google ADK + LiteLLM + our gateway (structured output, tool loop) | `python scripts\live_openai_check.py` (needs `OPENAI_API_KEY`, `OPENAI_MODEL_FAST` in `.env`) | exit 0, four `OK` lines | **PASSED** (owner ran it on Windows 11, 2026-11-10: 4/4 OK, model `gpt-6-luna`, attempts=1 on every call) |
 | 2 | Docker Compose stack (now also runs migrations at backend start) | `docker compose up --build -d`, then `Invoke-RestMethod http://localhost:8000/health/ready` | all 5 services up/healthy; ready status with database and redis ok | **NOT RUN** |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.

@@ -76,3 +76,12 @@ def test_invalid_provider_value_rejected():
 def test_cors_origins_parsed_from_comma_separated_env(monkeypatch):
     monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "http://a.example, http://b.example")
     assert Settings(_env_file=None).cors_allowed_origins == ["http://a.example", "http://b.example"]
+
+
+def test_openai_base_url_must_be_http_s_and_https_in_production():
+    assert any("OPENAI_BASE_URL" in p for p in make_settings(openai_base_url="ftp://x").problems())
+    assert not any("OPENAI_BASE_URL" in p for p in make_settings(openai_base_url="http://localhost:9/v1").problems())
+    prod = make_settings(environment="production", openai_base_url="http://proxy/v1", database_url="postgresql+asyncpg://a:b@h/d",
+                         redis_url="redis://:p@h:6379/0", app_base_url="https://x.example", argon2_time_cost=3,
+                         argon2_memory_cost_kib=65536)
+    assert any("OPENAI_BASE_URL must use https" in p for p in prod.problems())

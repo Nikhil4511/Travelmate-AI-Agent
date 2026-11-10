@@ -7,3 +7,4 @@ nh3
 plotly
 folium
 streamlit-folium
+pytest  # frontend tests run from this same environment (see docs/DEVELOPMENT_WINDOWS.md)

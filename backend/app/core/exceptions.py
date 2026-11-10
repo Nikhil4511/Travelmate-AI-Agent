@@ -97,27 +97,71 @@ class ProviderAuthError(ProviderError):
 
 
 class LLMError(AppError):
+    """Base for AI-service failures. `retryable` says whether repeating the SAME call may succeed."""
+
     status_code = 502
     error_code = "llm_error"
     default_message = "The AI service failed to respond."
+    retryable = False
 
 
 class LLMRateLimit(LLMError):
     status_code = 503
     error_code = "llm_rate_limited"
+    default_message = "The AI service is busy. Please try again shortly."
+    retryable = True
 
 
 class LLMTimeout(LLMError):
     status_code = 504
     error_code = "llm_timeout"
+    default_message = "The AI service took too long to respond."
+    retryable = True
+
+
+class LLMUnavailable(LLMError):
+    """Network failure or provider 5xx: usually transient."""
+
+    status_code = 503
+    error_code = "llm_unavailable"
+    default_message = "The AI service is temporarily unavailable."
+    retryable = True
 
 
 class LLMInvalidOutput(LLMError):
     error_code = "llm_invalid_output"
+    default_message = "The AI service returned an answer that could not be used."
 
 
 class LLMAuthError(LLMError):
+    """Bad/revoked key or no permission. An operator problem: never shown to users in detail, never retried."""
+
     error_code = "llm_auth_error"
+    default_message = "The AI service is not configured correctly."
+
+
+class LLMQuotaError(LLMError):
+    status_code = 503
+    error_code = "llm_quota_exceeded"
+    default_message = "The AI service quota has been exhausted."
+
+
+class LLMContentFilter(LLMError):
+    status_code = 422
+    error_code = "llm_content_filtered"
+    default_message = "The AI service declined to process this request."
+
+
+class LLMBudgetExceeded(LLMError):
+    status_code = 429
+    error_code = "llm_budget_exceeded"
+    default_message = "This request used up its AI usage budget."
+
+
+class LLMDisabled(LLMError):
+    status_code = 503
+    error_code = "llm_disabled"
+    default_message = "AI features are not enabled."
 
 
 class WorkflowError(AppError):

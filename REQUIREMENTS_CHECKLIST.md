@@ -27,7 +27,12 @@
 - [~] Migrations in Docker/compose written, [!] NOT run (no Docker daemon)
 - [!] Password-reset email delivery: no provider yet (log-only in development)
 
-## Phases 4 to 14
-- [ ] LLM gateway  - [ ] 10 agents  - [ ] LangGraph
+## Phase 4: OpenAI and LangChain
+- [x] Gateway: tiers, retries, deadline, token budget, typed errors (fake model + local wire server)
+- [x] Prompt templates (versioned, injection-hardened), structured outputs with one repair, tool loop + demo-labelled travel tools
+- [x] Real-OpenAI acceptance of our strict schemas/tools: PASSED, run by the owner on 2026-11-10 (4/4 checks)
+
+## Phases 5 to 14
+- [ ] (LLM gateway done in Phase 4)  - [ ] 10 agents  - [ ] LangGraph
 - [ ] ADK adapter  - [ ] Real providers  - [ ] Travel intelligence  - [ ] Premium frontend (14 pages)
 - [ ] Integration  - [ ] LangSmith  - [ ] Security audit  - [ ] Deployment

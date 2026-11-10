@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+import structlog
 
 from app.core.config import Settings
 from tests.servers import Unavailable, postgres_server, redis_server
@@ -29,6 +30,17 @@ def make_settings(**overrides: Any) -> Settings:
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)
+
+
+@pytest.fixture(autouse=True)
+def _reset_logging():
+    """configure_logging() binds structlog to whatever sys.stdout is at that moment; pytest later closes that capture
+    stream, so a later test that logs would crash. Start and end every test from structlog's defaults."""
+    structlog.reset_defaults()
+    structlog.contextvars.clear_contextvars()
+    yield
+    structlog.reset_defaults()
+    structlog.contextvars.clear_contextvars()
 
 
 @pytest.fixture(autouse=True)

@@ -3,10 +3,13 @@
 Checks, in order:
   1. LangChain ChatOpenAI with structured (Pydantic) output
   2. Google ADK agent -> LiteLLM -> OpenAI, including a function-tool round trip
+  3. OUR gateway: strict json_schema structured output (TripIntent) with the shipped prompt
+  4. OUR gateway: bounded tool loop calling the demo flight tool (answer must keep the demo label)
 
 Usage (from the repo root, backend venv active):
     python scripts/live_openai_check.py
-Reads OPENAI_API_KEY and OPENAI_MODEL_FAST from the environment or the repo-root .env.
+Reads OPENAI_API_KEY and OPENAI_MODEL_FAST (and optionally OPENAI_MODEL_REASONING) from the environment or the
+repo-root .env. Empty values in .env are ignored.
 Exit codes: 0 all passed, 1 a check failed, 2 BLOCKED (no key/model configured).
 The key is never printed.
 """
@@ -19,6 +22,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "backend"))
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 
@@ -31,14 +35,25 @@ def require(condition: object, message: str) -> None:
         raise CheckFailed(message)
 
 
+def safe(text: str) -> str:
+    """Error text that is safe to paste into a chat: keys, bearer tokens and URL passwords are masked."""
+    import re
+
+    text = re.sub(r"sk-[A-Za-z0-9_\-*.]{4,}", "sk-[REDACTED]", text)
+    text = re.sub(r"(?i)bearer\s+\S+", "Bearer [REDACTED]", text)
+    return re.sub(r"(?i)(://[^:/@\s]*:)[^@\s]+@", r"\1[REDACTED]@", text)
+
+
 def load_dotenv_values() -> None:
     env_file = ROOT / ".env"
     if not env_file.exists():
         return
-    for line in env_file.read_text(encoding="utf-8").splitlines():
+    for line in env_file.read_text(encoding="utf-8-sig").splitlines():
         key, sep, value = line.partition("=")
-        if sep and key.strip() and not key.startswith("#") and key.strip() not in os.environ:
-            os.environ[key.strip()] = value.split(" #")[0].strip()
+        value = value.split(" #")[0].strip().strip("\"'")
+        # Empty values are skipped on purpose: the OpenAI SDK treats OPENAI_BASE_URL="" as a real (broken) base URL.
+        if sep and value and key.strip() and not key.startswith("#") and not os.environ.get(key.strip()):
+            os.environ[key.strip()] = value
 
 
 async def check_langchain(model: str) -> None:
@@ -90,19 +105,82 @@ async def check_adk(model: str) -> None:
     print(f"  OK  ADK + LiteLLM + tool call (tool called with {calls[0]!r}) -> {final.strip()[:80]!r}")
 
 
+def make_gateway(model: str):
+    from app.core.config import Settings
+    from app.llm import LLMGateway
+
+    # Reads OPENAI_API_KEY / OPENAI_BASE_URL from the environment; the key is never printed.
+    settings = Settings(_env_file=None, llm_enabled=True, openai_model_fast=model,
+                        openai_model_reasoning=os.environ.get("OPENAI_MODEL_REASONING", "").strip() or model)
+    return LLMGateway(settings)
+
+
+async def check_gateway_structured(model: str) -> None:
+    from datetime import date
+
+    from app.agents.prompts import load_prompt
+    from app.schemas.intent import TripIntent
+
+    result = await make_gateway(model).structured(
+        TripIntent, load_prompt("extract_trip_intent", 1),
+        {"today": str(date.today()),
+         "request": "Two of us want a week in Lisbon in March, budget 3000 euros, we love food."},
+        node="live_intent",
+    )
+    d = result.data
+    require(d.destination and "lisbon" in d.destination.lower(), f"destination not extracted: {d.destination!r}")
+    require(d.travelers == 2 and d.currency == "EUR", f"fields wrong: travelers={d.travelers} currency={d.currency}")
+    require(d.origin is None, f"origin was guessed instead of left empty: {d.origin!r}")
+    print(f"  OK  gateway structured output -> {d.destination}, travelers={d.travelers}, missing={d.missing_info}"
+          f" ({result.tokens_in}+{result.tokens_out} tokens)")
+
+
+async def check_gateway_tools(model: str) -> None:
+    from app.agents.prompts import parse_prompt
+    from app.core.config import Settings
+    from app.llm.tool_loop import run_with_tools
+    from app.services.registry import get_flight_provider, get_hotel_provider
+    from app.tools.travel import build_travel_tools
+
+    settings = Settings(_env_file=None)
+    tools = build_travel_tools(get_flight_provider(settings), get_hotel_provider(settings))
+    prompt = parse_prompt("live_tools", 1, "### SYSTEM\nUse the tools for flight data. "
+                          "Report whether data is live or sample.\n"
+                          "### HUMAN\n{q}")
+    result = await run_with_tools(
+        make_gateway(model), prompt,
+        {"q": "Find flights from DEL to LIS on 2027-03-01 for 2 adults and tell me the cheapest."},
+        tools, node="live_tools",
+    )
+    text = result.data.lower()
+    require(len(result.usages) >= 2, "the model never called the flight tool")
+    require("sample" in text or "demo" in text, f"answer does not say the data is demo: {result.data[:200]!r}")
+    print(f"  OK  gateway tool loop ({len(result.usages)} model rounds), answer keeps the demo label")
+
+
 async def main() -> int:
     load_dotenv_values()
     model = os.environ.get("OPENAI_MODEL_FAST", "").strip()
     if not os.environ.get("OPENAI_API_KEY", "").strip() or not model:
+        env_file = ROOT / ".env"
         print("BLOCKED: set OPENAI_API_KEY and OPENAI_MODEL_FAST (environment or .env) to run live checks.")
+        print(f"  looked for .env at: {env_file}  (exists: {env_file.exists()})")
+        print(f"  OPENAI_API_KEY set: {bool(os.environ.get('OPENAI_API_KEY', '').strip())}")
+        print(f"  OPENAI_MODEL_FAST set: {bool(model)}")
+        print("  Values are never printed. Save .env as plain UTF-8, as '.env' (not '.env.txt') in the repo root.")
         return 2
     failures = 0
-    for name, check in (("LangChain", check_langchain), ("ADK+LiteLLM", check_adk)):
+    checks = (("LangChain", check_langchain), ("ADK+LiteLLM", check_adk),
+              ("Gateway structured", check_gateway_structured), ("Gateway tools", check_gateway_tools))
+    for name, check in checks:
         try:
             await check(model)
         except Exception as exc:  # noqa: BLE001  deliberate: report each check's failure type, keep going
             failures += 1
-            print(f"  FAIL {name}: {type(exc).__name__}: {str(exc)[:300]}")
+            print(f"  FAIL {name}: {type(exc).__name__}: {safe(str(exc))[:600]}")
+            status = getattr(exc, "status_code", None)
+            if status:
+                print(f"       HTTP status: {status}")
     print("RESULT:", "all live checks passed" if not failures else f"{failures} check(s) failed")
     return 1 if failures else 0
 

@@ -41,7 +41,7 @@
 ## Phase 6: LangGraph
 - [x] Typed state, supervisor, parallel research, conditional routing, capped Critic revision loop
 - [x] Retries/backoff, timeouts, failure isolation, HITL interrupt/resume, PostgreSQL checkpointing + run/agent logs (real PostgreSQL tests)
-- [!] Real-model end-to-end run: NOT RUN (`scripts/live_openai_check.py` checks 5-6)
+- [x] Real-model end-to-end run: PASSED on user's machine (checks 5-6), happy path only
 - [ ] HTTP endpoint / worker / frontend trigger (Phase 9)
 
 ## Phases 7 to 14

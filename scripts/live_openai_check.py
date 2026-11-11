@@ -25,6 +25,12 @@ import os
 import sys
 from pathlib import Path
 
+if not (3, 12) <= sys.version_info[:2] < (3, 14):
+    sys.exit(
+        f"Python {sys.version_info.major}.{sys.version_info.minor} is not supported. "
+        "Use Python 3.12 (64-bit): py -3.12 -m venv .venv"
+    )
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")

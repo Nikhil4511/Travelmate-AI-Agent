@@ -204,6 +204,9 @@ lock regenerated with existing pins preserved (added only mcp, mcp-types, sse-st
   `--python-platform windows --only-binary :all:` (binary wheels exist for every pin); NOT yet installed on a real Windows machine.
 - Regenerate with: `uv pip compile requirements.in --universal --python-version 3.12 -o requirements.txt`.
 
+### Setup lesson (2026-11-11)
+Python 3.15 made `pip install` fail (`litellm==1.108.2` needs <3.15). The project requires Python 3.12; `.python-version` and a startup check were added.
+
 ### NOT verified
 - `temperature` is deliberately not sent (reasoning models reject it).
 - Nothing calls the gateway from an HTTP route yet; agents arrive in Phase 5. Phase 4 is not committed.
@@ -287,8 +290,7 @@ providers yet, so no live weather/places/exchange rates exist). Cross-currency b
   revision. Fixed by making forecast-based weather conflicts a Critic error.
 
 ### NOT verified
-- Real OpenAI behaviour of the three LLM agents and of the whole workflow: `scripts/live_openai_check.py` checks 5 and 6
-  (verified here only against a local replay server, which proves wiring, not model behaviour).
+- (Resolved) Real-model checks 5-6 passed on the user's machine. Still unexercised live: the revision loop, HITL and retries (covered offline only), and a happy-path run only.
 - No HTTP endpoint or worker job runs the graph yet (Phase 9 integration); the Streamlit UI cannot start a plan yet.
 - Plans are held in the checkpoint; writing them into `itineraries` tables comes with the API integration.
 - Windows outside Docker: psycopg async needs the selector event loop (see docs/DEVELOPMENT_WINDOWS.md). Containers are Linux.
@@ -305,7 +307,7 @@ runs them on their own machine and reports success.
 |---|---|---|---|---|
 | 1 | Real OpenAI + LangChain + Google ADK + LiteLLM + our gateway (structured output, tool loop) | `python scripts\live_openai_check.py` (needs `OPENAI_API_KEY`, `OPENAI_MODEL_FAST` in `.env`) | exit 0, four `OK` lines | **PASSED** (owner ran it on Windows 11, 2026-11-10: 4/4 OK, model `gpt-6-luna`, attempts=1 on every call) |
 | 2 | Docker Compose stack (now also runs migrations at backend start) | `docker compose up --build -d`, then `Invoke-RestMethod http://localhost:8000/health/ready` | all 5 services up/healthy; ready status with database and redis ok | **NOT RUN** |
-| 3 | Phase 5-6 against the real model (checks 5 and 6 of the same script: the LLM agents, then the whole LangGraph workflow; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints six `OK` lines) | exit 0, six `OK` lines, last two start `OK  agents:` and `OK  workflow:` | **NOT RUN** (checks 1-4 passed earlier; checks 5 and 6 did not exist then) |
+| 3 | Phase 5-6 against the real model (checks 5 and 6 of the same script: the LLM agents, then the whole LangGraph workflow; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints six `OK` lines) | exit 0, six `OK` lines, last two start `OK  agents:` and `OK  workflow:` | **PASSED on the user's Windows machine, 2026-11-11, model gpt-6-luna, Python 3.12**: all six `OK` lines + `RESULT: all live checks passed` (user-reported output). Agents: 6515 tokens, verdict approve. Workflow: status=complete, verdict=approve, revisions=0, 5787 tokens. Itinerary call took 22-29 s (3.6k output tokens). Weather/places were DEMO. |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.
 Only offline/local-process evidence exists today (fake OpenAI-protocol server; real PostgreSQL and Redis processes run

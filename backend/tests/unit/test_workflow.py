@@ -325,3 +325,38 @@ async def test_run_token_budget_blocks_later_model_calls_and_the_plan_says_so():
     plan = TravelPlan.model_validate(state["plan"])
     assert plan.status == "partial" and plan.itinerary is None and len(model.calls) == 1
     assert not any(r["status"] == "retried" for r in state["runs"])                     # budget errors never retry
+
+
+# ------------------------------------------------------------------ optional ADK destination specialist (Phase 7)
+class FakeSpecialist:
+    name = "destination_research"
+
+    def __init__(self, data=None, error=None):
+        self.data, self.error, self.calls = data, error, 0
+
+    async def run(self, request):
+        from app.agents.adapters.base import SpecialistOutput
+        self.calls += 1
+        if self.error:
+            raise self.error
+        return SpecialistOutput(data=self.data or BRIEF, tokens_in=10, tokens_out=5)
+
+
+def test_destination_uses_the_adk_specialist_when_configured_and_the_gateway_otherwise():
+    specialist = FakeSpecialist()
+    graph, model, _ = make([ai(intent()), ai(itinerary_json())], destination_specialist=specialist)
+    state = asyncio.run(start(graph))
+    assert specialist.calls == 1 and state["stages"]["destination"] == "done" and state["plan"]["status"] == "complete"
+    assert len(model.calls) == 2                      # coordinator + itinerary only: no gateway research call
+    graph2, model2, _ = make(HAPPY)
+    asyncio.run(start(graph2, "t2"))
+    assert len(model2.calls) == 3                                 # default path unchanged
+
+
+def test_adk_failure_makes_the_plan_partial_with_no_silent_fallback_to_the_gateway():
+    from app.core.exceptions import LLMAuthError
+    specialist = FakeSpecialist(error=LLMAuthError())
+    graph, model, _ = make([ai(intent()), ai(itinerary_json())], destination_specialist=specialist)
+    state = asyncio.run(start(graph))
+    assert state["stages"]["destination"] == "failed" and state["plan"]["status"] == "partial"
+    assert len(model.calls) == 2                                  # the gateway was NOT used as a hidden fallback

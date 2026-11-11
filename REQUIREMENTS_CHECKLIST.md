@@ -44,7 +44,12 @@
 - [x] Real-model end-to-end run: PASSED on user's machine (checks 5-6), happy path only
 - [ ] HTTP endpoint / worker / frontend trigger (Phase 9)
 
-## Phases 7 to 14
+## Phase 7: ADK
+- [x] ADK specialist behind adapter Protocol, optional (`ADK_ENABLED`), no silent fallback, offline contract tests
+- [!] Live check 7 against real model: NOT RUN
+- [ ] `ADK_MODE=service` (intentionally not built: not needed)
+
+## Phases 8 to 14
 - [ ] (LLM gateway done in Phase 4; individual agents done in Phase 5)
-- [ ] ADK adapter  - [ ] Real providers  - [ ] Travel intelligence  - [ ] Premium frontend (14 pages)
+- [ ] Real providers  - [ ] Travel intelligence  - [ ] Premium frontend (14 pages)
 - [ ] Integration  - [ ] LangSmith  - [ ] Security audit  - [ ] Deployment

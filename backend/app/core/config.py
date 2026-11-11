@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     run_token_budget: int = Field(200_000, ge=1_000)
 
     # Google ADK specialists: run in the main process, or via the separate adk_service/ if needed
+    adk_enabled: bool = False  # optional: Destination Research through ADK instead of the LangChain gateway
     adk_mode: Literal["in_process", "service"] = "in_process"
     adk_service_url: str = ""
 

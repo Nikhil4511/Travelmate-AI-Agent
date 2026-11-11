@@ -298,6 +298,33 @@ providers yet, so no live weather/places/exchange rates exist). Cross-currency b
 
 ---
 
+## Phase 7: Optional Google ADK specialist (Destination Research) behind an adapter
+
+### Built
+- `adapters/adk_specialist.py`: in-process ADK `LlmAgent` via LiteLLM, behind the `SpecialistAgent` Protocol. Fresh agent and
+  in-memory session per call (nothing leaks between users/runs); no tools unless an allow-list is passed; instruction passed as a
+  callable so `{braces}` are not treated as ADK state placeholders; final text must be ONE JSON object; provider errors mapped to the
+  same typed `LLMError` codes as the LangChain path, so retry behaviour is identical.
+- `destination_adk.py`: same prompt, same `DestinationDraft` validation (no links, bounded lists), same code-set `grounding`/`sources`
+  and "unverified" label as the gateway path. ADK tokens count against the same run budget.
+- `ADK_ENABLED` (default false) switches Destination Research to ADK via `GraphDeps.destination_specialist`.
+  **No silent fallback**: an ADK failure is a failed stage (plan `partial`), visible in the run log; the gateway is not used behind the scenes.
+- `ADK_MODE=service` (separate `adk_service/` container) is deliberately NOT built: ADK ran fine in-process (offline tests and the
+  user's live check 2), so the trigger in `adk_service/README.md` has not fired. The factory raises a clear error for it.
+
+### Test evidence (run here)
+- 10 ADK adapter tests (real ADK Runner + LiteLLM against a local OpenAI-protocol server; fresh sessions; JSON parsing; link rejection;
+  bad output is a typed failure; auth error text never leaks; budget blocks before any request; missing destination asks the user)
+  and 2 workflow tests (ADK path used when configured, gateway path unchanged, no hidden fallback).
+- Full backend suite 429 passed; ruff, mypy (102 files), pip check clean.
+- Dry-run of live check 7 against a local fake server caught a real script bug (`result.error_code` vs `result.run.error_code`), fixed.
+
+### NOT verified
+- Live check 7 (`OK  adk destination:`) against the real model: NOT RUN (the script now prints seven `OK` lines).
+- ADK-mode behaviour inside the full workflow with the real model; `ADK_MODE=service`.
+
+---
+
 ## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
@@ -307,6 +334,7 @@ runs them on their own machine and reports success.
 |---|---|---|---|---|
 | 1 | Real OpenAI + LangChain + Google ADK + LiteLLM + our gateway (structured output, tool loop) | `python scripts\live_openai_check.py` (needs `OPENAI_API_KEY`, `OPENAI_MODEL_FAST` in `.env`) | exit 0, four `OK` lines | **PASSED** (owner ran it on Windows 11, 2026-11-10: 4/4 OK, model `gpt-6-luna`, attempts=1 on every call) |
 | 2 | Docker Compose stack (now also runs migrations at backend start) | `docker compose up --build -d`, then `Invoke-RestMethod http://localhost:8000/health/ready` | all 5 services up/healthy; ready status with database and redis ok | **NOT RUN** |
+| 4 | Phase 7 ADK Destination Research against the real model (check 7 of the same script) | `python scripts\live_openai_check.py` (now seven `OK` lines) | last line `OK  adk destination:` | **NOT RUN** |
 | 3 | Phase 5-6 against the real model (checks 5 and 6 of the same script: the LLM agents, then the whole LangGraph workflow; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints six `OK` lines) | exit 0, six `OK` lines, last two start `OK  agents:` and `OK  workflow:` | **PASSED on the user's Windows machine, 2026-11-11, model gpt-6-luna, Python 3.12**: all six `OK` lines + `RESULT: all live checks passed` (user-reported output). Agents: 6515 tokens, verdict approve. Workflow: status=complete, verdict=approve, revisions=0, 5787 tokens. Itinerary call took 22-29 s (3.6k output tokens). Weather/places were DEMO. |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.

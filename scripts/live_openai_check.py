@@ -255,6 +255,24 @@ async def check_workflow(model: str) -> None:
           f"tokens={state.get('tokens_used', 0)}")
 
 
+async def check_adk_destination(model: str) -> None:
+    """Check 7: the optional ADK Destination Research specialist, real model, same validation as the gateway path."""
+    from app.agents.adapters.factory import build_destination_specialist
+    from app.agents.destination_adk import run_destination_agent_adk
+    from app.schemas.agents import TravelRequest
+
+    settings = make_live_settings(model).model_copy(update={"adk_enabled": True})
+    specialist = build_destination_specialist(settings)
+    require(specialist is not None, "ADK specialist was not built")
+    request = TravelRequest(destination="Lisbon", origin=None, start_date=None, end_date=None, interests=["food"])
+    result = await run_destination_agent_adk(specialist, request, model=model)  # type: ignore[arg-type]
+    require(result.ok and result.data is not None, f"ADK destination failed: {result.run.error_code} {result.error}")
+    require(result.data.sources == [], "sources must stay empty (no live search)")
+    require(any("unverified" in w.lower() for w in result.warnings), "output must be labelled unverified")
+    print(f"  OK  adk destination: {len(result.data.attractions)} attractions, "
+          f"{result.run.tokens_in}+{result.run.tokens_out} tokens, labelled unverified")
+
+
 async def main() -> int:
     load_dotenv_values()
     model = os.environ.get("OPENAI_MODEL_FAST", "").strip()
@@ -269,7 +287,8 @@ async def main() -> int:
     failures = 0
     checks = (("LangChain", check_langchain), ("ADK+LiteLLM", check_adk),
               ("Gateway structured", check_gateway_structured), ("Gateway tools", check_gateway_tools),
-              ("Agents", check_agents), ("Workflow", check_workflow))
+              ("Agents", check_agents), ("Workflow", check_workflow),
+              ("ADK destination", check_adk_destination))
     for name, check in checks:
         try:
             await check(model)

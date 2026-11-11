@@ -19,6 +19,7 @@ from app.agents.budget import run_budget_agent
 from app.agents.coordinator import run_coordinator_agent
 from app.agents.critic import run_critic_agent
 from app.agents.destination import run_destination_agent
+from app.agents.destination_adk import run_destination_agent_adk
 from app.agents.discovery import run_discovery_agent
 from app.agents.final import run_final_agent
 from app.agents.flights import run_flight_agent
@@ -138,8 +139,13 @@ class Nodes:
     # ------------------------------------------------------------------ parallel research
     async def destination(self, state: PlanState) -> dict[str, Any]:
         request, budget = self._request(state), self._budget(state)
-        result, records = await self._call(
-            "destination", lambda: run_destination_agent(self.deps.gateway, request, budget=budget))
+        specialist = self.deps.destination_specialist
+        if specialist is not None:
+            result, records = await self._call(
+                "destination", lambda: run_destination_agent_adk(specialist, request, budget=budget))
+        else:
+            result, records = await self._call(
+                "destination", lambda: run_destination_agent(self.deps.gateway, request, budget=budget))
         return self._finish("destination", "destination", result, records)
 
     async def flights(self, state: PlanState) -> dict[str, Any]:

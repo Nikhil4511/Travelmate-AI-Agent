@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
+from app.agents.adapters.base import SpecialistAgent
 from app.core.config import Settings
 from app.llm import LLMGateway
 from app.services.currency.base import CurrencyConverter, IdentityConverter
@@ -29,6 +30,7 @@ class GraphDeps:
     weather: WeatherProvider
     discovery: DiscoveryProvider
     converter: CurrencyConverter = field(default_factory=IdentityConverter)
+    destination_specialist: SpecialistAgent | None = None  # optional ADK implementation (ADK_ENABLED)
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
     max_node_retries: int = 2
     backoff_seconds: float = 0.5

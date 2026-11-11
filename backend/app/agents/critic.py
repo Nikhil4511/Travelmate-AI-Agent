@@ -35,9 +35,9 @@ OUTDOOR_CATEGORIES = {"attraction", "experience"}
 FIXABLE_BY_REVISION = {
     "DAY_NUMBERS", "EMPTY_DAY", "TOO_MANY_ACTIVITIES", "BAD_TIME", "TIME_ORDER", "OVERLAP", "UNKNOWN_PLACE",
     "MISSING_PLACE", "OUTSIDE_OPENING_HOURS", "INFEASIBLE_TRAVEL", "UNSUPPORTED_LINK", "UNSUPPORTED_PRICE_CLAIM",
-    "OVER_BUDGET",
+    "OVER_BUDGET", "WEATHER_CONFLICT",
 }
-REVISION_TEXT = {
+REVISION_TEXT = {  # fixed texts for codes whose generic message would be misleading
     "OVER_BUDGET": "The estimated total exceeds the budget: choose cheaper flight or hotel options.",
 }
 
@@ -94,8 +94,13 @@ def review(
                 outdoor = [a for a in day.activities if a.place_id in by_id
                            and by_id[a.place_id].category.value in OUTDOOR_CATEGORIES]
                 if outdoor:
-                    add("warning", "WEATHER_CONFLICT", f"{len(outdoor)} outdoor-type activities on a day with poor "
-                                                       f"weather ({'; '.join(assessment.reasons)})", day.day_number)
+                    # Against a real forecast this is an error a re-plan can fix; against climate averages it is
+                    # only a caution (an average says nothing certain about that particular day).
+                    severity: Literal["error", "warning"] = (
+                        "error" if assessment.weather.kind == "forecast" else "warning")
+                    add(severity, "WEATHER_CONFLICT",
+                        f"{len(outdoor)} outdoor-type activities on a day with poor weather "
+                        f"({'; '.join(assessment.reasons)})", day.day_number)
 
     # 5. budget consistency
     checks.append("budget_consistency")

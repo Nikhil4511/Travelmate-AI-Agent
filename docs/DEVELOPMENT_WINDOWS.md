@@ -57,11 +57,22 @@ Put `OPENAI_API_KEY=...` and `OPENAI_MODEL_FAST=<a model your account can use>` 
 ```powershell
 python scripts\live_openai_check.py
 ```
-Expected: two `OK` lines (LangChain structured output; ADK + LiteLLM tool call) and `RESULT: all live checks passed`.
+Expected: six `OK` lines (structured output, tool call, ADK/LiteLLM, the LLM agents, and the whole LangGraph workflow) and `RESULT: all live checks passed`.
+The last two lines start `OK  agents:` and `OK  workflow:` (these use DEMO places/weather; only the model is real).
 Exit code `2` and `BLOCKED: ...` means the key/model is not set. The key is never printed.
 Why this matters: the offline test (`backend\tests\integration\test_adk_litellm.py`) proves the ADK -> LiteLLM ->
 OpenAI-protocol mechanics against a local fake server; only this script proves it against the real service.
 If it fails with an ADK/LiteLLM error, that is the trigger to build `adk_service\` (see its README).
+
+## 4b. Running the LangGraph workflow outside Docker on Windows
+The PostgreSQL checkpointer uses psycopg async, which cannot run on Windows' default `ProactorEventLoop`.
+Outside Docker, set the selector loop before starting the loop:
+```python
+import asyncio, sys
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+```
+Containers are Linux, so Docker needs nothing. Not tested on Windows here.
 
 ## 5. Moving to a VPS later
 The same `docker-compose.yml` is the deployment unit (Linux containers, env-driven config, no host paths).

@@ -7,6 +7,8 @@ Checks, in order:
   4. OUR gateway: bounded tool loop calling the demo flight tool (answer must keep the demo label)
   5. OUR agents: Coordinator -> Destination Research -> Itinerary against the real model (strict schemas,
      itinerary rules), then Critic, using DEMO providers for places and weather
+  6. OUR LangGraph workflow end to end with the real model (supervisor, parallel research, critic, final plan),
+     DEMO providers, in-memory checkpoints
 
 Usage (from the repo root, backend venv active):
     python scripts/live_openai_check.py
@@ -107,14 +109,18 @@ async def check_adk(model: str) -> None:
     print(f"  OK  ADK + LiteLLM + tool call (tool called with {calls[0]!r}) -> {final.strip()[:80]!r}")
 
 
-def make_gateway(model: str):
+def make_live_settings(model: str):
     from app.core.config import Settings
-    from app.llm import LLMGateway
 
     # Reads OPENAI_API_KEY / OPENAI_BASE_URL from the environment; the key is never printed.
-    settings = Settings(_env_file=None, llm_enabled=True, openai_model_fast=model,
-                        openai_model_reasoning=os.environ.get("OPENAI_MODEL_REASONING", "").strip() or model)
-    return LLMGateway(settings)
+    return Settings(_env_file=None, llm_enabled=True, openai_model_fast=model,
+                    openai_model_reasoning=os.environ.get("OPENAI_MODEL_REASONING", "").strip() or model)
+
+
+def make_gateway(model: str):
+    from app.llm import LLMGateway
+
+    return LLMGateway(make_live_settings(model))
 
 
 async def check_gateway_structured(model: str) -> None:
@@ -208,6 +214,41 @@ async def check_agents(model: str) -> None:
           f"({len(itinerary.usages)} model call(s)), critic verdict={critic.data.verdict} ({tokens} tokens)")
 
 
+async def check_workflow(model: str) -> None:
+    from datetime import date, timedelta
+
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from app.agents.langgraph.deps import GraphDeps
+    from app.agents.langgraph.graph import build_graph, run_config
+    from app.llm import LLMGateway
+    from app.schemas.agents import TravelPlan
+    from app.services.discovery.demo import DemoDiscoveryProvider
+    from app.services.flights.demo import DemoFlightProvider
+    from app.services.hotels.demo import DemoHotelProvider
+    from app.services.weather.demo import DemoWeatherProvider
+
+    settings = make_live_settings(model)
+    deps = GraphDeps(settings=settings, gateway=LLMGateway(settings), flights=DemoFlightProvider(),
+                     hotels=DemoHotelProvider(), weather=DemoWeatherProvider(), discovery=DemoDiscoveryProvider())
+    graph = build_graph(deps, InMemorySaver())
+    start = date.today() + timedelta(days=30)
+    text = (f"Two of us want to go from Delhi to Lisbon from {start} to {start + timedelta(days=3)}. "
+            "Budget 3000 euros. We love food and history.")
+    state = await graph.ainvoke({"user_text": text, "today": date.today().isoformat()}, run_config("live-check"))
+    require("__interrupt__" not in state,
+            f"workflow paused for input: {state['__interrupt__'][0].value if '__interrupt__' in state else ''}")
+    require(state.get("plan") is not None, f"no plan produced; status={state.get('status')} "
+                                           f"warnings={state.get('warnings')} stages={state.get('stages')}")
+    plan = TravelPlan.model_validate(state["plan"])
+    failed = {n: s for n, s in state["stages"].items() if s == "failed"}
+    require(not failed, f"stages failed: {failed}; warnings={state.get('warnings')}")
+    require("SAMPLE data" in plan.summary, "demo data must be labelled in the summary")
+    print(f"  OK  workflow: status={plan.status}, verdict={plan.review.verdict if plan.review else None}, "
+          f"revisions={state.get('revision_count', 0)}, steps={len(state['route_log'])}, "
+          f"tokens={state.get('tokens_used', 0)}")
+
+
 async def main() -> int:
     load_dotenv_values()
     model = os.environ.get("OPENAI_MODEL_FAST", "").strip()
@@ -222,7 +263,7 @@ async def main() -> int:
     failures = 0
     checks = (("LangChain", check_langchain), ("ADK+LiteLLM", check_adk),
               ("Gateway structured", check_gateway_structured), ("Gateway tools", check_gateway_tools),
-              ("Agents", check_agents))
+              ("Agents", check_agents), ("Workflow", check_workflow))
     for name, check in checks:
         try:
             await check(model)

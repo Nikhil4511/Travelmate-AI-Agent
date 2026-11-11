@@ -7,6 +7,7 @@ is still invalid the agent FAILS instead of passing an unrealistic schedule on.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -72,6 +73,14 @@ def _weather_table(weather: WeatherReport | None) -> str:
                      for i, d in enumerate(weather.days, 1))
 
 
+def _feedback(requests: Sequence[str]) -> str:
+    """Critic revision requests (code-generated text only) for a re-plan."""
+    if not requests:
+        return ""
+    return ("A reviewer found problems with the previous plan. Produce a corrected plan that fixes them:\n"
+            + "\n".join(f"- {r[:300]}" for r in list(requests)[:12]))
+
+
 def _corrections(issues: list[Issue]) -> str:
     lines = [f"- {i.code}{f' (day {i.day})' if i.day else ''}: {i.message}" for i in issues[:12]]
     return "Your previous plan was rejected for these problems. Fix all of them:\n" + "\n".join(lines)
@@ -79,7 +88,7 @@ def _corrections(issues: list[Issue]) -> str:
 
 async def run_itinerary_agent(
     gateway: LLMGateway, request: TravelRequest, places: list[Place], weather: WeatherReport | None = None, *,
-    budget: RunBudget | None = None,
+    budget: RunBudget | None = None, feedback: Sequence[str] = (),
 ) -> AgentResult[ItineraryPlan]:
     async def body() -> AgentResult[ItineraryPlan]:
         nights = request.nights
@@ -96,7 +105,7 @@ async def run_itinerary_agent(
                                       f"{', '.join(request.interests) or 'none stated'}", max_chars=500),
             "places": untrusted("places", _places_table(places), max_chars=6_000),
             "weather": untrusted("weather", _weather_table(weather), max_chars=2_000),
-            "corrections": "",
+            "corrections": _feedback(feedback),
         }
         usages: list[LLMUsage] = []
         issues: list[Issue] = []

@@ -38,7 +38,13 @@
 - [!] Real-model run of Coordinator/Destination/Itinerary: NOT RUN (`scripts/live_openai_check.py` check 5, needs your key)
 - [ ] Real weather/places/currency/flight/hotel providers (agents currently use labelled DEMO data)
 
-## Phases 6 to 14
-- [ ] (LLM gateway done in Phase 4; individual agents done in Phase 5)  - [ ] LangGraph
+## Phase 6: LangGraph
+- [x] Typed state, supervisor, parallel research, conditional routing, capped Critic revision loop
+- [x] Retries/backoff, timeouts, failure isolation, HITL interrupt/resume, PostgreSQL checkpointing + run/agent logs (real PostgreSQL tests)
+- [!] Real-model end-to-end run: NOT RUN (`scripts/live_openai_check.py` checks 5-6)
+- [ ] HTTP endpoint / worker / frontend trigger (Phase 9)
+
+## Phases 7 to 14
+- [ ] (LLM gateway done in Phase 4; individual agents done in Phase 5)
 - [ ] ADK adapter  - [ ] Real providers  - [ ] Travel intelligence  - [ ] Premium frontend (14 pages)
 - [ ] Integration  - [ ] LangSmith  - [ ] Security audit  - [ ] Deployment

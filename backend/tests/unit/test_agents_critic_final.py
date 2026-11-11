@@ -130,13 +130,21 @@ async def test_weather_conflict_for_outdoor_activity_on_a_bad_day():
     pl = (await run_discovery_agent(Fixed(live([mkplace("a")])), REQ)).data
     rep = await critique(weather=rainy, places=pl)
     conflicts = [i for i in rep.issues if i.code == "WEATHER_CONFLICT"]
-    assert {i.day for i in conflicts} == {1, 2, 3} and rep.verdict == "approve"      # a warning, not a blocker
+    # a real FORECAST of rain is an error a re-plan can fix ...
+    assert {i.day for i in conflicts} == {1, 2, 3} and {i.severity for i in conflicts} == {"error"}
+    assert rep.verdict == "revise" and any("WEATHER_CONFLICT" in r for r in rep.revision_requests)
+    # ... but climate averages are only a caution
+    normals = (await run_weather_agent(Fixed(live([_day(date(2027, 3, d), "rain", 90, "climate_normal")
+                                                   for d in (1, 2, 3)])), REQ)).data
+    soft = await critique(weather=normals, places=pl)
+    assert {i.severity for i in soft.issues if i.code == "WEATHER_CONFLICT"} == {"warning"}
+    assert soft.verdict == "approve"
 
 
-def _day(d, cond, pop):
+def _day(d, cond, pop, kind="forecast"):
     from app.schemas.weather import DailyWeather
     return DailyWeather(provider="p", provenance=Provenance.LIVE, day=d, temp_min_c=10, temp_max_c=18,
-                        precipitation_probability_pct=pop, condition=cond, kind="forecast")
+                        precipitation_probability_pct=pop, condition=cond, kind=kind)
 
 
 async def test_geographic_spread_and_stale_live_data_are_warned():

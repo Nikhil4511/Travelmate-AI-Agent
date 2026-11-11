@@ -256,6 +256,46 @@ providers yet, so no live weather/places/exchange rates exist). Cross-currency b
 
 ---
 
+## Phase 6: LangGraph orchestration: built and tested offline with a REAL PostgreSQL checkpointer; real-model run NOT done
+
+### Built (`backend/app/agents/langgraph/`, `backend/app/services/planning.py`)
+- **Typed shared state** (`PlanState`): JSON-compatible dicts only, so every checkpoint serialises and a different process can resume it.
+- **Supervisor architecture**: a rule-based supervisor node (pure function `decide(state)`, NOT an LLM) picks the next node(s);
+  every worker returns to it. Independent research (destination, flights, hotels, weather, discovery) fans out **in parallel**.
+- **Conditional routing + revision loop**: Critic verdict `revise` sends the workflow back to the Itinerary agent with
+  code-generated requests, at most `MAX_REVISIONS` (default 2). `OVER_BUDGET` never loops: re-planning cannot make the
+  already-cheapest options cheaper, so it is reported instead. A real-forecast weather conflict is now a Critic error (fixable
+  by a re-plan); a conflict with climate averages stays a warning.
+- **Failure isolation**: per-attempt timeout (`NODE_TIMEOUT_SECONDS`), bounded retries with exponential backoff for transient
+  codes only, then the stage is marked failed and the run continues degraded; the plan can then never be `complete`.
+  Programming errors are not swallowed.
+- **Human-in-the-loop**: missing information triggers `interrupt()`; the run waits (state in the checkpoint) and resumes with
+  the traveller's answer; clarification rounds are capped at 3; answers are length-capped.
+- **Persistence**: LangGraph PostgreSQL checkpointer (LangGraph owns its tables via `setup()`, not Alembic);
+  `PlanningRunner` writes `planning_runs` (status, revisions, tokens) and one `agent_execution_logs` row per attempt (resume-safe,
+  no duplicates), enforces trip ownership (foreign/missing runs give the identical 404), a per-user daily run limit and a
+  whole-run timeout. Token budget is carried in state so it survives a restart.
+
+### Test evidence (run here)
+- Unit: 27 workflow tests (supervisor table, happy path order, true parallelism proven with a 4-party barrier, HITL pause/resume,
+  clarification cap, retries/backoff, timeouts, degraded plans, revision loop and its cap, over-budget, token budget).
+- Integration, real PostgreSQL checkpointer: 9 tests (run records and logs, restart-safe resume with a brand-new process,
+  ownership, resume only while waiting, daily limit, run timeout, bug not swallowed).
+- Mutation checks caught: revision cap removed, retries removed, parallel fan-out serialised, duplicate log writes, in-memory saver
+  instead of PostgreSQL.
+- Design gap found while writing tests: itinerary rules already run inside the Itinerary agent, so the Critic could never trigger a
+  revision. Fixed by making forecast-based weather conflicts a Critic error.
+
+### NOT verified
+- Real OpenAI behaviour of the three LLM agents and of the whole workflow: `scripts/live_openai_check.py` checks 5 and 6
+  (verified here only against a local replay server, which proves wiring, not model behaviour).
+- No HTTP endpoint or worker job runs the graph yet (Phase 9 integration); the Streamlit UI cannot start a plan yet.
+- Plans are held in the checkpoint; writing them into `itineraries` tables comes with the API integration.
+- Windows outside Docker: psycopg async needs the selector event loop (see docs/DEVELOPMENT_WINDOWS.md). Containers are Linux.
+- Docker Compose is still NOT RUN. Phase 6 is not committed.
+
+---
+
 ## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
@@ -265,7 +305,7 @@ runs them on their own machine and reports success.
 |---|---|---|---|---|
 | 1 | Real OpenAI + LangChain + Google ADK + LiteLLM + our gateway (structured output, tool loop) | `python scripts\live_openai_check.py` (needs `OPENAI_API_KEY`, `OPENAI_MODEL_FAST` in `.env`) | exit 0, four `OK` lines | **PASSED** (owner ran it on Windows 11, 2026-11-10: 4/4 OK, model `gpt-6-luna`, attempts=1 on every call) |
 | 2 | Docker Compose stack (now also runs migrations at backend start) | `docker compose up --build -d`, then `Invoke-RestMethod http://localhost:8000/health/ready` | all 5 services up/healthy; ready status with database and redis ok | **NOT RUN** |
-| 3 | Phase 5 agents against the real model (check 5 of the same script: Coordinator, Destination Research, Itinerary, then Critic; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints five `OK` lines) | exit 0, five `OK` lines, last line starts `OK  agents:` | **NOT RUN** (checks 1-4 passed earlier; check 5 did not exist then) |
+| 3 | Phase 5-6 against the real model (checks 5 and 6 of the same script: the LLM agents, then the whole LangGraph workflow; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints six `OK` lines) | exit 0, six `OK` lines, last two start `OK  agents:` and `OK  workflow:` | **NOT RUN** (checks 1-4 passed earlier; checks 5 and 6 did not exist then) |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.
 Only offline/local-process evidence exists today (fake OpenAI-protocol server; real PostgreSQL and Redis processes run

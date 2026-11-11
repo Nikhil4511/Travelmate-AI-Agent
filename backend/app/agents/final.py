@@ -52,7 +52,7 @@ def assemble(
     request: TravelRequest, *, destination: DestinationBrief | None, flights: FlightReport | None,
     hotels: HotelReport | None, weather: WeatherReport | None, places: DiscoveryReport | None,
     budget: BudgetPlan | None, itinerary: ItineraryPlan | None, review: CriticReport | None,
-    extra_warnings: list[str], now: datetime,
+    extra_warnings: list[str], now: datetime, degraded: bool = False,
 ) -> TravelPlan:
     reports = {"flights": flights, "hotels": hotels, "weather": weather, "places": places}
     demo = any(r is not None and r.provenance is Provenance.DEMO for r in reports.values())
@@ -89,7 +89,7 @@ def assemble(
     missing_basics = not (request.destination and request.origin and request.start_date and request.end_date)
     if missing_basics:
         status = "needs_input"
-    elif itinerary and budget and budget.complete and review and review.verdict == "approve":
+    elif (not degraded and itinerary and budget and budget.complete and review and review.verdict == "approve"):
         status = "complete"
     else:
         status = "partial"
@@ -119,12 +119,13 @@ async def run_final_agent(
     request: TravelRequest, *, destination: DestinationBrief | None = None, flights: FlightReport | None = None,
     hotels: HotelReport | None = None, weather: WeatherReport | None = None, places: DiscoveryReport | None = None,
     budget: BudgetPlan | None = None, itinerary: ItineraryPlan | None = None, review: CriticReport | None = None,
-    extra_warnings: list[str] | None = None, now: datetime | None = None,
+    extra_warnings: list[str] | None = None, now: datetime | None = None, degraded: bool = False,
 ) -> AgentResult[TravelPlan]:
+    """`degraded=True` means some research step failed: the plan is delivered but can never be marked complete."""
     async def body() -> AgentResult[TravelPlan]:
         plan = assemble(request, destination=destination, flights=flights, hotels=hotels, weather=weather,
                         places=places, budget=budget, itinerary=itinerary, review=review,
-                        extra_warnings=extra_warnings or [], now=now or datetime.now(UTC))
+                        extra_warnings=extra_warnings or [], now=now or datetime.now(UTC), degraded=degraded)
         # Round-trip through JSON: what the frontend gets is exactly what validates against the schema.
         validated = TravelPlan.model_validate_json(plan.model_dump_json())
         return ok(AGENT, validated)

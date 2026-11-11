@@ -325,6 +325,35 @@ providers yet, so no live weather/places/exchange rates exist). Cross-currency b
 
 ---
 
+## Phase 8: Real providers (Open-Meteo weather, OpenStreetMap places), demo flights/hotels, presentation guard
+
+### Built
+- `ExternalApiClient` (timeouts, bounded retries/backoff, Retry-After, size cap, spacing, typed errors), `JsonCache` (Memory/Redis,
+  stale-if-error, fails open), geocoding chain (Open-Meteo geocoder -> Nominatim, 1 req/s), `OpenMeteoWeatherProvider`
+  (real forecast <= 16 days; later days are climate averages labelled `climate_normal`/`estimated`), `OpenStreetMapDiscoveryProvider`
+  (Overpass, mirror failover, query built only from numbers, no invented ratings/prices, ODbL attribution), `registry.py`
+  selection (`WEATHER_PROVIDER`, `DISCOVERY_PROVIDER`; a configured-but-unbuilt provider is a ConfigError, never silent demo),
+  `graph_factory.build_graph_deps`.
+- Flights and hotels remain DEMO. `app/schemas/presentation.py`: `price_display()` withholds demo amounts ("Sample data (not a real
+  price)"), fails closed on unknown provenance, labels estimates and shows cache age; `data_badges()` for the UI.
+  A full demo plan is tested to expose no real-looking flight/hotel price; mutation check (guard removed) fails 3 tests.
+- `scripts/live_provider_check.py` (no keys needed): geocoding, forecast, climate averages, places, cache, demo labels.
+- Docs: `docs/PROVIDERS.md`, `.env.example`.
+
+### Test evidence (run here)
+- Provider tests use LOCAL fixtures shaped like the documented API JSON (they prove parsing, errors, caching, failover, labelling).
+  They do NOT prove the real services still answer that way. Request parameters were cross-checked against the official
+  Open-Meteo docs (`daily` names, `start_date`/`end_date`, `timezone`).
+- Full backend suite 517 passed; ruff, mypy (114 files), pip check clean. Tests may now exceed 120 columns (aligned comments).
+
+### NOT verified
+- **Live provider check against the real internet: NOT RUN.** The sandbox blocks these hosts (script exits 2 = BLOCKED, confirmed).
+  Run `python scripts\live_provider_check.py` on your machine.
+- UI display of badges/attribution: the Streamlit pages come in the frontend phase; the helpers and rules exist now.
+- Currency conversion is still demo/identity (not part of this phase). No flight/hotel API was built (no credentials).
+
+---
+
 ## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
@@ -334,6 +363,7 @@ runs them on their own machine and reports success.
 |---|---|---|---|---|
 | 1 | Real OpenAI + LangChain + Google ADK + LiteLLM + our gateway (structured output, tool loop) | `python scripts\live_openai_check.py` (needs `OPENAI_API_KEY`, `OPENAI_MODEL_FAST` in `.env`) | exit 0, four `OK` lines | **PASSED** (owner ran it on Windows 11, 2026-11-10: 4/4 OK, model `gpt-6-luna`, attempts=1 on every call) |
 | 2 | Docker Compose stack (now also runs migrations at backend start) | `docker compose up --build -d`, then `Invoke-RestMethod http://localhost:8000/health/ready` | all 5 services up/healthy; ready status with database and redis ok | **NOT RUN** |
+| 5 | Phase 8 real providers (`python scripts\\live_provider_check.py`, no key) | same | `RESULT: all live provider checks passed` | **NOT RUN** (sandbox blocks the hosts; run on your machine) |
 | 4 | Phase 7 ADK Destination Research against the real model (check 7 of the same script) | `python scripts\live_openai_check.py` (now seven `OK` lines) | last line `OK  adk destination:` | **NOT RUN** |
 | 3 | Phase 5-6 against the real model (checks 5 and 6 of the same script: the LLM agents, then the whole LangGraph workflow; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints six `OK` lines) | exit 0, six `OK` lines, last two start `OK  agents:` and `OK  workflow:` | **PASSED on the user's Windows machine, 2026-11-11, model gpt-6-luna, Python 3.12**: all six `OK` lines + `RESULT: all live checks passed` (user-reported output). Agents: 6515 tokens, verdict approve. Workflow: status=complete, verdict=approve, revisions=0, 5787 tokens. Itinerary call took 22-29 s (3.6k output tokens). Weather/places were DEMO. |
 

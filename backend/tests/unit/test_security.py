@@ -119,7 +119,8 @@ def test_production_refuses_weak_argon2():
                 cors_allowed_origins=["https://a.example"], app_base_url="https://a.example")
     with pytest.raises(ConfigError, match="ARGON2"):
         validate_settings(make_settings(**prod))
-    validate_settings(make_settings(argon2_time_cost=3, argon2_memory_cost_kib=65_536, argon2_parallelism=4, **prod))
+    validate_settings(make_settings(argon2_time_cost=3, argon2_memory_cost_kib=65_536, argon2_parallelism=4,
+                                    nominatim_user_agent="TravelMateAI/1.0 (ops@example.com)", **prod))
 
 
 def test_trailing_newline_cannot_sneak_through_after_normalisation():

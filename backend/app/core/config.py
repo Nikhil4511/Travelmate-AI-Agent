@@ -92,13 +92,18 @@ class Settings(BaseSettings):
     # Providers (credentials needed only for the provider selected)
     flights_provider: Literal["demo", "amadeus"] = "demo"
     hotels_provider: Literal["demo", "amadeus"] = "demo"
-    weather_provider: Literal["open_meteo", "openweather"] = "open_meteo"
+    weather_provider: Literal["demo", "open_meteo", "openweather"] = "open_meteo"
+    discovery_provider: Literal["demo", "osm"] = "osm"
     currency_provider: Literal["frankfurter", "exchangerate_api"] = "frankfurter"
     amadeus_client_id: str = ""
     amadeus_client_secret: SecretStr = SecretStr("")
     weather_api_key: SecretStr = SecretStr("")
     currency_api_key: SecretStr = SecretStr("")
-    nominatim_user_agent: str = "TravelMateAI/0.1"
+    nominatim_user_agent: str = "TravelMateAI/0.1"   # identifies this app to OSM services; add a contact in production
+    provider_timeout_seconds: float = Field(10.0, ge=2.0, le=60.0)
+    provider_max_retries: int = Field(2, ge=0, le=4)
+    discovery_radius_m: int = Field(5000, ge=500, le=20_000)
+    overpass_urls: str = ""   # comma-separated Overpass endpoints; empty = built-in public servers
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
@@ -106,6 +111,10 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
+
+    @property
+    def overpass_url_list(self) -> list[str]:
+        return [u.strip() for u in self.overpass_urls.split(",") if u.strip()]
 
     @property
     def is_production(self) -> bool:
@@ -152,6 +161,12 @@ class Settings(BaseSettings):
         if "amadeus" in (self.flights_provider, self.hotels_provider):
             need("amadeus_client_id", self.amadeus_client_id, "an Amadeus provider is enabled")
             need("amadeus_client_secret", self.amadeus_client_secret, "an Amadeus provider is enabled")
+        if self.is_production and self.nominatim_user_agent.strip() in ("", "TravelMateAI/0.1"):
+            found.append("NOMINATIM_USER_AGENT must identify your app with a contact in production "
+                         "(OSM usage policy), e.g. 'TravelMateAI/1.0 (you@example.com)'")
+        for url in self.overpass_url_list:
+            if not url.startswith("https://"):
+                found.append("OVERPASS_URLS entries must start with https://")
         if self.weather_provider == "openweather":
             need("weather_api_key", self.weather_api_key, "WEATHER_PROVIDER=openweather")
         if self.currency_provider == "exchangerate_api":

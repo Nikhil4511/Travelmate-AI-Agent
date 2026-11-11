@@ -81,8 +81,9 @@ def assemble(
         warn(text)
     warn(BOOKING_NOTICE)
 
-    sources: list[DataSource] = [DataSource(area=area, provider=r.provider, provenance=r.provenance)
-                                 for area, r in reports.items() if r is not None]
+    sources: list[DataSource] = [
+        DataSource(area=area, provider=r.provider, provenance=r.provenance, attribution=getattr(r, "attribution", None))
+        for area, r in reports.items() if r is not None]
     if destination is not None:
         sources.append(DataSource(area="destination_notes", provider="ai_model", provenance="model_knowledge"))
 

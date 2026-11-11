@@ -49,7 +49,14 @@
 - [!] Live check 7 against real model: NOT RUN
 - [ ] `ADK_MODE=service` (intentionally not built: not needed)
 
-## Phases 8 to 14
+## Phase 8: Real providers
+- [x] Open-Meteo weather (forecast + labelled climate averages), OpenStreetMap places, geocoding chain; timeouts, retries, cache, stale-if-error
+- [x] Flights/hotels remain demo, modular registry; demo prices never shown as prices (`price_display`, tested)
+- [x] Provider docs (`docs/PROVIDERS.md`) and tests with local fixtures
+- [!] Live check against the real services: NOT RUN (`scripts/live_provider_check.py`)
+- [ ] UI badges and OSM/Open-Meteo attribution on screen (frontend phase)
+
+## Phases 9 to 14
 - [ ] (LLM gateway done in Phase 4; individual agents done in Phase 5)
-- [ ] Real providers  - [ ] Travel intelligence  - [ ] Premium frontend (14 pages)
+- [ ] Travel intelligence  - [ ] Premium frontend (14 pages)
 - [ ] Integration  - [ ] LangSmith  - [ ] Security audit  - [ ] Deployment

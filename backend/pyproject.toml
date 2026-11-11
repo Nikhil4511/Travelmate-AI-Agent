@@ -22,7 +22,8 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "S603", "S607"]
+# Tests align trailing comments with the code they explain, so line length is not enforced there.
+"tests/**" = ["S101", "S105", "S106", "S603", "S607", "E501"]
 # Alembic-generated files: keep generator style so regenerated migrations do not create lint noise.
 "migrations/versions/*" = ["E501", "UP007", "UP035", "I001"]
 

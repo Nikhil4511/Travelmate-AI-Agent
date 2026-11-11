@@ -44,7 +44,8 @@ async def run_discovery_agent(
         if any(p.opens is None or p.closes is None for p in places):
             notes.append("Some places have unknown opening hours; they are not assumed.")
         report = DiscoveryReport(provider=result.provider, provenance=result.provenance, disclaimer=result.disclaimer,
-                                 places=places, by_category=by_category, centroid=centroid, notes=notes)
+                                 places=places, by_category=by_category, centroid=centroid, notes=notes,
+                                 attribution=result.attribution)
         return ok(AGENT, report, warnings=[result.disclaimer] if result.disclaimer else [])
 
     return await execute(AGENT, body)

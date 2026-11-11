@@ -107,6 +107,7 @@ class WeatherReport(Frozen):
     provenance: Provenance
     disclaimer: str | None
     data_kind: Literal["forecast", "climate_normal", "mixed", "none"]
+    attribution: str | None = None
     days: list[DayAssessment]
     notes: list[str]
 
@@ -115,6 +116,7 @@ class DiscoveryReport(Frozen):
     provider: str
     provenance: Provenance
     disclaimer: str | None
+    attribution: str | None = None
     places: list[Place]
     by_category: dict[str, list[str]]           # category -> place_ids
     centroid: tuple[float, float] | None
@@ -203,6 +205,7 @@ class DataSource(Frozen):
     area: str                      # flights | hotels | weather | places | currency | destination_notes
     provider: str
     provenance: Provenance | Literal["model_knowledge"]
+    attribution: str | None = None
 
 
 class TravelPlan(Frozen):

@@ -65,6 +65,7 @@ class ProviderResult(BaseModel, Generic[T]):  # noqa: UP046  pydantic generic mo
     fetched_at: datetime = Field(default_factory=_now)
     error: str | None = None
     disclaimer: str | None = None
+    attribution: str | None = None      # data licence credit the UI must show (OpenStreetMap, Open-Meteo)
 
     @model_validator(mode="after")
     def _enforce_truthfulness(self) -> ProviderResult[T]:
@@ -72,7 +73,11 @@ class ProviderResult(BaseModel, Generic[T]):  # noqa: UP046  pydantic generic mo
             raise ValueError("DEMO results must carry a disclaimer")
         if self.status is ResultStatus.FAILED and not self.error:
             raise ValueError("FAILED results must carry an error")
-        mismatched = [i for i in self.items if i.provenance is not self.provenance]
+        live = (Provenance.LIVE, Provenance.CACHED_LIVE)
+        # A live result may also contain items we computed ourselves from real data (e.g. a climate average): those stay
+        # labelled ESTIMATED. Nothing else may differ, and DEMO can never be mixed with anything.
+        mismatched = [i for i in self.items if i.provenance is not self.provenance
+                      and not (self.provenance in live and i.provenance is Provenance.ESTIMATED)]
         if mismatched:
             raise ValueError("item provenance must match the result provenance")
         return self

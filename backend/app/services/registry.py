@@ -1,26 +1,96 @@
 """Select provider implementations from settings.
 
-A provider that is configured but not implemented raises ConfigError. It must never fall
-back silently to demo data, because that could present sample data where live was expected.
+A provider that is configured but not implemented raises ConfigError. It must never fall back silently to demo data,
+because that could present sample data where live was expected. Flights and hotels stay DEMO until real API credentials
+exist: to add one, implement `FlightProvider` / `HotelProvider` and add it to the two `get_*` functions below;
+nothing else changes.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 from app.core.config import Settings
 from app.core.exceptions import ConfigError
+from app.services.cache import JsonCache
+from app.services.discovery.base import DiscoveryProvider
+from app.services.discovery.demo import DemoDiscoveryProvider
+from app.services.discovery.osm import DEFAULT_ENDPOINTS, OpenStreetMapDiscoveryProvider
+from app.services.external import ExternalApiClient
 from app.services.flights.base import FlightProvider
 from app.services.flights.demo import DemoFlightProvider
+from app.services.geocoding.base import Geocoder
+from app.services.geocoding.chain import ChainedGeocoder
+from app.services.geocoding.nominatim import NominatimGeocoder
+from app.services.geocoding.open_meteo import OpenMeteoGeocoder
 from app.services.hotels.base import HotelProvider
 from app.services.hotels.demo import DemoHotelProvider
+from app.services.weather.base import WeatherProvider
+from app.services.weather.demo import DemoWeatherProvider
+from app.services.weather.open_meteo import OpenMeteoWeatherProvider
 
 
 def get_flight_provider(settings: Settings) -> FlightProvider:
     if settings.flights_provider == "demo":
         return DemoFlightProvider()
-    raise ConfigError(f"FLIGHTS_PROVIDER={settings.flights_provider!r} is not implemented yet (Phase 8)")
+    raise ConfigError(f"FLIGHTS_PROVIDER={settings.flights_provider!r} is not implemented yet (needs API credentials)")
 
 
 def get_hotel_provider(settings: Settings) -> HotelProvider:
     if settings.hotels_provider == "demo":
         return DemoHotelProvider()
-    raise ConfigError(f"HOTELS_PROVIDER={settings.hotels_provider!r} is not implemented yet (Phase 8)")
+    raise ConfigError(f"HOTELS_PROVIDER={settings.hotels_provider!r} is not implemented yet (needs API credentials)")
+
+
+@dataclass
+class DataProviders:
+    """Everything the workflow needs, plus the HTTP clients to close on shutdown."""
+
+    flights: FlightProvider
+    hotels: HotelProvider
+    weather: WeatherProvider
+    discovery: DiscoveryProvider
+    geocoder: Geocoder | None = None
+    _clients: list[ExternalApiClient] = field(default_factory=list)
+
+    async def aclose(self) -> None:
+        for client in self._clients:
+            await client.aclose()
+
+
+def build_data_providers(settings: Settings, cache: JsonCache) -> DataProviders:
+    clients: list[ExternalApiClient] = []
+
+    def client(name: str, *, interval: float = 0.0, retries: int | None = None) -> ExternalApiClient:
+        made = ExternalApiClient(
+            name, user_agent=settings.nominatim_user_agent, timeout_seconds=settings.provider_timeout_seconds,
+            max_retries=settings.provider_max_retries if retries is None else retries, min_interval_seconds=interval)
+        clients.append(made)
+        return made
+
+    geocoder: Geocoder | None = None
+    if settings.weather_provider == "open_meteo" or settings.discovery_provider == "osm":
+        # Two independent REAL geocoders: if one is down the other answers. Nominatim's policy is 1 request/second.
+        geocoder = ChainedGeocoder([OpenMeteoGeocoder(client("open-meteo-geocoding"), cache),
+                                    NominatimGeocoder(client("nominatim", interval=1.1), cache)])
+
+    weather: WeatherProvider
+    if settings.weather_provider == "demo":
+        weather = DemoWeatherProvider()
+    elif settings.weather_provider == "open_meteo" and geocoder is not None:
+        weather = OpenMeteoWeatherProvider(client("open-meteo"), geocoder, cache)
+    else:
+        raise ConfigError(f"WEATHER_PROVIDER={settings.weather_provider!r} is not implemented")
+
+    discovery: DiscoveryProvider
+    if settings.discovery_provider == "demo":
+        discovery = DemoDiscoveryProvider()
+    elif geocoder is not None:
+        discovery = OpenStreetMapDiscoveryProvider(
+            client("overpass", retries=1), geocoder, cache,
+            endpoints=settings.overpass_url_list or DEFAULT_ENDPOINTS, radius_m=settings.discovery_radius_m)
+    else:
+        raise ConfigError(f"DISCOVERY_PROVIDER={settings.discovery_provider!r} is not implemented")
+
+    return DataProviders(flights=get_flight_provider(settings), hotels=get_hotel_provider(settings), weather=weather,
+                         discovery=discovery, geocoder=geocoder, _clients=clients)

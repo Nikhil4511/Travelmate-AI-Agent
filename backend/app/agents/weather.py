@@ -49,7 +49,8 @@ async def run_weather_agent(provider: WeatherProvider, request: TravelRequest) -
         if not days:
             notes.append("No weather data was available for these dates.")
         report = WeatherReport(provider=result.provider, provenance=result.provenance, disclaimer=result.disclaimer,
-                               data_kind=data_kind, days=days, notes=notes)
+                               data_kind=data_kind, days=days, notes=notes,
+                               attribution=result.attribution)
         return ok(AGENT, report, warnings=[result.disclaimer] if result.disclaimer else [])
 
     return await execute(AGENT, body)

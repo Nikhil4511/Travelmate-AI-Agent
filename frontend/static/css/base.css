@@ -1,35 +1,35 @@
 /* Base layer: removes default Streamlit chrome and applies tokens.
    Streamlit's internal selectors can change between releases; re-check after upgrades. */
-.stApp {
-  background: var(--tm-bg);
-  color: var(--tm-text);
-  font-family: var(--tm-font-sans);
-}
+.stApp { background: var(--tm-bg); color: var(--tm-text); font-family: var(--tm-font-sans); }
+.stApp p, .stApp li, .stApp label, .stApp span, .stApp [data-testid="stMarkdownContainer"] { color: inherit; }
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: var(--tm-text); font-family: var(--tm-font-sans); letter-spacing: -0.015em; }
+#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stHeader"] { visibility: hidden; height: 0; }
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display: none; }
+.block-container { max-width: 1180px; padding-top: var(--tm-space-4); padding-bottom: var(--tm-space-12); }
+a { color: var(--tm-primary); }
+:focus-visible { outline: 3px solid var(--tm-sky-500); outline-offset: 2px; }
 
-#MainMenu,
-footer,
-[data-testid="stToolbar"],
-[data-testid="stDecoration"] {
-  visibility: hidden;
-  height: 0;
+/* Streamlit widgets pick up the tokens */
+.stApp [data-baseweb="input"], .stApp [data-baseweb="select"] > div, .stApp [data-baseweb="textarea"] {
+  background: var(--tm-surface); border-radius: var(--tm-radius-sm); border-color: var(--tm-border);
 }
+.stApp input, .stApp textarea { color: var(--tm-text) !important; }
+.stApp [data-testid="stWidgetLabel"] p { font-weight: 600; font-size: var(--tm-text-sm); }
+.stApp .stButton > button, .stApp .stFormSubmitButton > button, .stApp [data-testid="stPageLink"] a {
+  border-radius: var(--tm-radius-pill); font-weight: 600; border: 1px solid var(--tm-border);
+  transition: transform var(--tm-duration) ease, box-shadow var(--tm-duration) ease;
+}
+.stApp .stButton > button:hover:not(:disabled), .stApp .stFormSubmitButton > button:hover { transform: translateY(-1px); box-shadow: var(--tm-shadow-md); }
+.stApp .stButton > button[kind="primary"], .stApp .stFormSubmitButton > button[kind="primaryFormSubmit"] {
+  background: var(--tm-primary); color: var(--tm-primary-contrast); border-color: var(--tm-primary);
+}
+.stApp [data-testid="stTabs"] button[role="tab"] { font-weight: 600; }
+.stApp [data-testid="stMetric"] { background: var(--tm-surface); border: 1px solid var(--tm-border); border-radius: var(--tm-radius-md); padding: var(--tm-space-4); }
+.stApp [data-testid="stExpander"] { border-color: var(--tm-border); border-radius: var(--tm-radius-md); background: var(--tm-surface); }
+.stApp [data-testid="stAlert"] { border-radius: var(--tm-radius-md); }
 
-.block-container {
-  max-width: 1120px;
-  padding-top: var(--tm-space-6);
-  padding-bottom: var(--tm-space-12);
+/* Secondary buttons follow the tokens (Streamlit's base theme stays light, so set colours explicitly for dark mode). */
+.stApp .stButton > button:not([kind="primary"]), .stApp .stFormSubmitButton > button:not([kind="primaryFormSubmit"]) {
+  background: var(--tm-surface); color: var(--tm-text); border: 1px solid var(--tm-border);
 }
-
-h1, h2, h3 {
-  font-family: var(--tm-font-sans);
-  letter-spacing: -0.01em;
-}
-
-a {
-  color: var(--tm-primary);
-}
-
-:focus-visible {
-  outline: 3px solid var(--tm-sky-500);
-  outline-offset: 2px;
-}
+.stApp .stButton > button:not([kind="primary"]):disabled { opacity: 0.55; }

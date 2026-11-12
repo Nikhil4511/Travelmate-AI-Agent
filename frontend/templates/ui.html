@@ -1,0 +1,93 @@
+{# Reusable UI macros. Every dynamic value is auto-escaped (Jinja autoescape ON). #}
+{% macro badge(kind, label) -%}<span class="tm-badge tm-badge--{{ kind }}">{{ label }}</span>{%- endmacro %}
+
+{% macro chips(items) -%}{% for item in items %}<span class="tm-chip">{{ item }}</span>{% endfor %}{%- endmacro %}
+
+{% macro notice(kind, title, text) -%}
+<div class="tm-notice tm-notice--{{ kind }}" role="{{ 'alert' if kind == 'error' else 'note' }}"><b>{{ title }}</b><span>{{ text }}</span></div>
+{%- endmacro %}
+
+{% macro kpi(label, value, hint) -%}
+<div class="tm-kpi tm-reveal"><div class="tm-kpi-label">{{ label }}</div><div class="tm-kpi-value">{{ value }}</div><div class="tm-kpi-hint">{{ hint }}</div></div>
+{%- endmacro %}
+
+{% macro brandbar(right) -%}
+<div class="tm-brandbar"><span class="tm-logo"><span class="tm-logo-mark" aria-hidden="true">✈</span>TravelMate AI</span><span class="tm-user">{{ right }}</span></div>
+{%- endmacro %}
+
+{% macro hero(eyebrow, title, sub) -%}
+<section class="tm-hero tm-reveal"><span class="tm-eyebrow">{{ eyebrow }}</span><h1>{{ title }}</h1><p>{{ sub }}</p></section>
+{%- endmacro %}
+
+{% macro page_title(title, sub) -%}
+<h1 class="tm-page-title">{{ title }}</h1><p class="tm-page-sub">{{ sub }}</p>
+{%- endmacro %}
+
+{% macro section_title(text) -%}<h2 class="tm-section-title">{{ text }}</h2>{%- endmacro %}
+
+{% macro stepper(steps, current) -%}
+<ol class="tm-stepper" aria-label="Progress">
+{% for label in steps %}<li {% if loop.index0 == current %}aria-current="step"{% elif loop.index0 < current %}class="tm-done"{% endif %}><span class="tm-step-num-inline">{{ loop.index }}</span> <span class="tm-step-label">{{ label }}</span></li>{% endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro dest_card(name, sub) -%}
+<div class="tm-card tm-dest tm-reveal"><h3>{{ name }}</h3><p>{{ sub }}</p></div>
+{%- endmacro %}
+
+{% macro feature_card(num, title, text) -%}
+<div class="tm-card tm-reveal"><div class="tm-step-num">{{ num }}</div><h3>{{ title }}</h3><p>{{ text }}</p></div>
+{%- endmacro %}
+
+{% macro info_card(title, lines, accent=false) -%}
+<div class="tm-card {{ 'tm-card--accent' if accent }}"><h3>{{ title }}</h3>{% for line in lines %}<p>{{ line }}</p>{% endfor %}</div>
+{%- endmacro %}
+
+{% macro list_card(title, items) -%}
+<div class="tm-card"><h3>{{ title }}</h3>{% if items %}<ul>{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p>Nothing to show.</p>{% endif %}</div>
+{%- endmacro %}
+
+{% macro trip_card(trip) -%}
+<div class="tm-card tm-reveal"><h3>{{ trip.title }}</h3><p>{{ trip.destination }} · {{ trip.dates }}</p>
+<p>{{ trip.travelers }} · {{ trip.nights }}</p>{{ badge(trip.badge_kind, trip.status) }}</div>
+{%- endmacro %}
+
+{% macro agent_board(agents) -%}
+<div class="tm-pipeline" role="list">{% for a in agents %}<div class="tm-agent tm-reveal" role="listitem"><b>{{ a.name }}</b><small>{{ a.detail }}</small><div>{{ badge(a.kind, a.label) }}</div></div>{% endfor %}</div>
+{%- endmacro %}
+
+{% macro flight_row(f) -%}
+<div class="tm-row {{ 'tm-row--selected' if f.selected }}">
+  <div><b>{{ f.airline }}</b><div class="tm-muted">{{ f.number }} · {{ f.stops }} stop{{ '' if f.stops == 1 else 's' }}</div>{{ chips(f.tags) }}</div>
+  <div><b>{{ f.departs }}</b><div class="tm-muted">Departs</div></div>
+  <div><b>{{ f.arrives }}</b><div class="tm-muted">Arrives · {{ f.duration }}</div></div>
+  <div><b>{{ f.price_text }}</b><div>{{ badge(f.badge_kind, f.badge_label) }}{% if f.selected %} {{ badge('info', 'Chosen for your plan') }}{% endif %}</div></div>
+</div>
+{%- endmacro %}
+
+{% macro hotel_row(h) -%}
+<div class="tm-row {{ 'tm-row--selected' if h.selected }}">
+  <div><b>{{ h.name }}</b><div class="tm-muted">{{ h.rating }}</div>{{ chips(h.tags) }}</div>
+  <div><b>{{ h.per_night_text }}</b><div class="tm-muted">Per night</div></div>
+  <div><b>{{ h.total_text }}</b><div class="tm-muted">Whole stay</div></div>
+  <div>{{ badge(h.badge_kind, h.badge_label) }}{% if h.selected %} {{ badge('info', 'Chosen for your plan') }}{% endif %}<div class="tm-muted">{{ h.amenities | join(', ') }}</div></div>
+</div>
+{%- endmacro %}
+
+{% macro timeline_day(day) -%}
+<section class="tm-card tm-day tm-reveal" aria-label="Day {{ day.number }}">
+  <div class="tm-day-head"><h3>Day {{ day.number }}{% if day.date_text %} · {{ day.date_text }}{% endif %}</h3>
+    {% if day.weather_text %}{{ badge(day.weather_kind, day.weather_text) }}{% endif %}
+    {% if day.geography_text %}<span class="tm-muted">{{ day.geography_text }}</span>{% endif %}</div>
+  <ul class="tm-timeline">
+  {% for a in day.activities %}<li><span class="tm-time">{{ a.time }}</span> <span class="tm-what">{{ a.title }}</span>
+    {% if a.place_name %}<div class="tm-muted">{{ a.place_name }}{% if a.place_badge %} {{ badge(a.place_badge_kind, a.place_badge) }}{% endif %}</div>{% endif %}
+    {% if a.notes %}<div class="tm-note">{{ a.notes }}</div>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{%- endmacro %}
+
+{% macro status_panel(title, message, rows) -%}
+<section class="tm-card" aria-labelledby="tm-status-title"><h2 id="tm-status-title">{{ title }}</h2><p>{{ message }}</p>
+{% if rows %}<ul class="tm-status-list">{% for row in rows %}<li class="tm-status-row"><span class="tm-status-name">{{ row.name }}</span><span><span class="tm-status-meta">{{ row.meta }}</span>{{ badge(row.kind, row.label) }}</span></li>{% endfor %}</ul>{% endif %}</section>
+{%- endmacro %}

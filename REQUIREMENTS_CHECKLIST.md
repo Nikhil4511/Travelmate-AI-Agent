@@ -54,7 +54,7 @@
 - [x] Flights/hotels remain demo, modular registry; demo prices never shown as prices (`price_display`, tested)
 - [x] Provider docs (`docs/PROVIDERS.md`) and tests with local fixtures
 - [!] Live check against the real services: NOT RUN (`scripts/live_provider_check.py`)
-- [ ] UI badges and OSM/Open-Meteo attribution on screen (frontend phase)
+- [x] UI badges and OSM/Open-Meteo attribution on screen (Phase 10; shown on sample plan)
 
 ## Phase 9: Budget, geography, critic quality
 - [x] Real currency conversion (Frankfurter) with cache/stale/never-guess; budget states rate and source
@@ -65,5 +65,5 @@
 
 ## Phases 10 to 14
 - [ ] (LLM gateway done in Phase 4; individual agents done in Phase 5)
-- [ ] Premium frontend (14 pages)
+- [x] Premium frontend (14 pages) - Phase 10; real-trip plan pages wait for the Phase 11 API (sample plan only)
 - [ ] Integration  - [ ] LangSmith  - [ ] Security audit  - [ ] Deployment

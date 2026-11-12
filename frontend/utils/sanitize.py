@@ -18,3 +18,11 @@ def clean_html(untrusted: str) -> str:
         url_schemes=ALLOWED_URL_SCHEMES,
         link_rel="noopener noreferrer",
     )
+
+
+_MD_SPECIAL = "\\`*_{}[]()#+-.!|<>~$&"
+
+
+def md_escape(untrusted: str) -> str:
+    """Escape Markdown syntax so user text renders literally (no links, images or formatting)."""
+    return "".join(f"\\{ch}" if ch in _MD_SPECIAL else ch for ch in untrusted)

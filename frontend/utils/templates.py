@@ -20,3 +20,8 @@ _env = Environment(  # noqa: S701  autoescape is enabled for .html via select_au
 
 def render(template_name: str, **context: Any) -> str:
     return _env.get_template(template_name).render(**context)
+
+
+def macro(name: str, *args: Any, **kwargs: Any) -> str:
+    """Call a macro from templates/ui.html. Arguments are escaped by Jinja autoescape; the result is trusted markup."""
+    return str(getattr(_env.get_template("ui.html").module, name)(*args, **kwargs))

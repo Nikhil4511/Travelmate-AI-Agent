@@ -1,69 +1,63 @@
-"""Render the real Streamlit script with AppTest (no browser)."""
+"""Render the real Streamlit pages with AppTest (no browser, no backend)."""
 
 from pathlib import Path
 
 import pytest
-import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from services.api_client import ApiClient, ApiUnavailable, ComponentStatus, ReadyStatus
-
-APP = str(Path(__file__).resolve().parent.parent / "app.py")
-
-
-@pytest.fixture(autouse=True)
-def _fresh_cache() -> None:
-    st.cache_data.clear()
+ROOT = Path(__file__).resolve().parent.parent
+PLAN_PAGES = ["workspace", "explorer", "flights_hotels", "itinerary", "trip_map", "budget", "chat"]
 
 
-def markdown_text(at: AppTest) -> str:
-    return "\n".join(str(m.value) for m in at.markdown)
-
-
-def run_app() -> AppTest:
-    at = AppTest.from_file(APP, default_timeout=20)
+def run(path: str, *, preview: bool = False) -> AppTest:
+    at = AppTest.from_file(str(ROOT / path), default_timeout=30)
+    if preview:
+        at.session_state["tm_preview"] = True
     at.run()
-    assert not at.exception, [e.value for e in at.exception]
     return at
 
 
-def test_ready_state_renders(monkeypatch: pytest.MonkeyPatch) -> None:
-    ok = ComponentStatus(ok=True, latency_ms=1.5)
-    ready = ReadyStatus(status="ready", components={"database": ok, "redis": ok})
-    monkeypatch.setattr(ApiClient, "ready", lambda self: ready)
-    text = markdown_text(run_app())
-    assert "TravelMate AI" in text
-    assert "Your Next Journey, Planned by AI." in text
-    assert "All systems operational" in text
-    assert "database" in text and "redis" in text
-    assert "--tm-primary" in text  # design tokens were injected
+def text(at: AppTest) -> str:
+    return "\n".join(str(m.value) for m in at.markdown)
 
 
-def test_degraded_state_renders(monkeypatch: pytest.MonkeyPatch) -> None:
-    comps = {
-        "database": ComponentStatus(ok=True, latency_ms=1),
-        "redis": ComponentStatus(ok=False, latency_ms=2, detail="ConnectionError"),
-    }
-    degraded = ReadyStatus(status="degraded", components=comps)
-    monkeypatch.setattr(ApiClient, "ready", lambda self: degraded)
-    text = markdown_text(run_app())
-    assert "Service degraded" in text
-    assert "Offline" in text
-    assert "ConnectionError" not in text  # internal detail is not shown to end users
+def test_router_shows_landing_to_visitors() -> None:
+    at = run("app.py")
+    assert not at.exception
+    assert "TravelMate" in text(at)
 
 
-def test_offline_state_is_friendly_and_has_no_traceback(monkeypatch: pytest.MonkeyPatch) -> None:
-    def down(self: ApiClient) -> ReadyStatus:
-        raise ApiUnavailable("Cannot reach the API (ConnectError).")
-
-    monkeypatch.setattr(ApiClient, "ready", down)
-    at = run_app()
-    text = markdown_text(at)
-    assert "Backend unavailable" in text
-    assert "Traceback" not in text
+@pytest.mark.parametrize("page", PLAN_PAGES)
+def test_plan_pages_render_sample_in_preview(page: str) -> None:
+    at = run(f"pages/{page}.py", preview=True)
+    assert not at.exception, [e.value for e in at.exception]
 
 
-def test_real_unreachable_backend_degrades_gracefully(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("API_BASE_URL", "http://127.0.0.1:1")
-    monkeypatch.setenv("API_REQUEST_TIMEOUT_SECONDS", "1")
-    assert "Backend unavailable" in markdown_text(run_app())
+@pytest.mark.parametrize("page", PLAN_PAGES)
+def test_plan_pages_blocked_without_access(page: str) -> None:
+    at = run(f"pages/{page}.py")
+    assert not at.exception
+    assert "Sample data" not in text(at)
+
+
+def test_budget_never_shows_demo_line_amounts() -> None:
+    at = run("pages/budget.py", preview=True)
+    body = text(at)
+    assert "Sample data (not a real price)" in body
+    assert "700.00 EUR" not in body
+
+
+def test_flights_hide_demo_prices() -> None:
+    at = run("pages/flights_hotels.py", preview=True)
+    assert "700" not in text(at).replace("2027", "")
+
+
+def test_chat_input_is_disabled() -> None:
+    at = run("pages/chat.py", preview=True)
+    assert at.chat_input[0].disabled
+
+
+@pytest.mark.parametrize("page", ["dashboard", "create_trip", "saved_trips", "profile", "admin"])
+def test_member_pages_stop_quietly_when_signed_out(page: str) -> None:
+    at = run(f"pages/{page}.py")
+    assert not at.exception

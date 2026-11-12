@@ -39,14 +39,24 @@ async def run_budget_agent(
         target, travelers, days = request.currency, request.travelers, nights + 1
         lines: list[BudgetLine] = []
         unconverted: list[str] = []
+        noted_pairs: set[tuple[str, str]] = set()
         notes: list[str] = []
 
         async def to_target(amount: Decimal, currency: str, label: str) -> Decimal | None:
             try:
-                return money((await converter.convert(amount, currency, target)).amount)
+                conversion = await converter.convert(amount, currency, target)
             except CurrencyUnavailable:
                 unconverted.append(f"{label} ({currency}->{target})")
                 return None
+            if conversion.source:
+                stamp = f", {conversion.rate_date}" if conversion.rate_date else ""
+                age = " (saved copy)" if conversion.provenance is Provenance.CACHED_LIVE else ""
+                note = (f"Converted {currency} to {target} at {conversion.rate.normalize():f} "
+                        f"({conversion.source}{stamp}){age}; rates change daily.")
+                if (currency, target) not in noted_pairs:        # one note per pair, however many lines use it
+                    noted_pairs.add((currency, target))
+                    notes.append(note)
+            return money(conversion.amount)
 
         flight_amount = hotel_amount = None            # converted once; reused for the savings comparison
         if flight is None:

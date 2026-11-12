@@ -354,6 +354,38 @@ providers yet, so no live weather/places/exchange rates exist). Cross-currency b
 
 ---
 
+## Phase 9: Budget, itinerary geography, Critic loop quality (programmatic evals)
+
+### Built
+- **Real currency**: `FrankfurterConverter` (ECB reference rates, free, no key; 6 h cache; expired saved rate used and labelled when the
+  API is down; no rate = not converted, budget incomplete). Budget notes now state rate, date and source once per currency pair.
+  `CURRENCY_PROVIDER=frankfurter|none`; wired through the registry and `build_graph_deps`.
+- **Itinerary geography** (`itinerary_geography.py`): per-day route km, estimated travel minutes, longest hop, and the SHORTEST possible
+  order of the same stops (exact up to 7 stops, nearest-neighbour beyond). New Critic codes: `ZIGZAG_ROUTE` (warning >= 1.5x best and
+  >= 3 km wasted; error >= 2x and >= 10 km), `HEAVY_TRAVEL_DAY` (> 150 min, warning), `DAY_TRAVEL_TOO_LONG` (> 240 min, error). Errors
+  are fixable by a re-plan and the request text names the better order (place ids only). `CriticReport.geography` carries the numbers for the UI.
+- **Evals** (`backend/tests/evals/`): 18 labelled Critic scenarios (expectations written from the rules, not copied from output):
+  error-code precision and recall must both be 1.00; plus revision-convergence evals (zigzag repaired in exactly one revision; a model
+  that keeps zigzagging stops at the cap with a partial plan; rule defects are corrected inside the Itinerary agent or never shipped).
+- Finding while writing evals: rule defects (overlap, hours, unknown ids, links) never reach the Critic because the Itinerary agent
+  already checks them with one correction round; the Critic loop only matters for whole-plan defects (weather, route geography).
+  The tests were rewritten to say so instead of pretending the loop handles them.
+
+### Test evidence (run here)
+- Full backend suite 574 passed; ruff, mypy (116 files), pip check clean.
+- Mutation checks that the evals caught: travel limit loosened, zigzag threshold loosened, zigzag code removed from the fixable set,
+  GEO_SPREAD disabled, revision feedback to the Itinerary agent removed.
+- Frankfurter tests use fixtures shaped like the documented v1 response; the live check (step 6) tests the real service.
+
+### NOT verified
+- Live provider check (now includes currency): NOT RUN here (hosts blocked). Frankfurter v1 is documented as deprecated; its
+  real response is untested until you run `python scripts\live_provider_check.py`.
+- Budget allowances for food/activities/transport are still PLACEHOLDER estimates, not destination-specific (no real data source yet).
+- Distances are straight-line estimates; there is no routing provider (OpenRouteService needs a key).
+- Quality of the REAL model's itineraries is measured only by the live checks' single runs, not by an eval over many runs.
+
+---
+
 ## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
@@ -363,7 +395,7 @@ runs them on their own machine and reports success.
 |---|---|---|---|---|
 | 1 | Real OpenAI + LangChain + Google ADK + LiteLLM + our gateway (structured output, tool loop) | `python scripts\live_openai_check.py` (needs `OPENAI_API_KEY`, `OPENAI_MODEL_FAST` in `.env`) | exit 0, four `OK` lines | **PASSED** (owner ran it on Windows 11, 2026-11-10: 4/4 OK, model `gpt-6-luna`, attempts=1 on every call) |
 | 2 | Docker Compose stack (now also runs migrations at backend start) | `docker compose up --build -d`, then `Invoke-RestMethod http://localhost:8000/health/ready` | all 5 services up/healthy; ready status with database and redis ok | **NOT RUN** |
-| 5 | Phase 8 real providers (`python scripts\\live_provider_check.py`, no key) | same | `RESULT: all live provider checks passed` | **NOT RUN** (sandbox blocks the hosts; run on your machine) |
+| 5 | Phase 8-9 real providers incl. currency (`python scripts\\live_provider_check.py`, no key) | same | `RESULT: all live provider checks passed` | **NOT RUN** (sandbox blocks the hosts; run on your machine) |
 | 4 | Phase 7 ADK Destination Research against the real model (check 7 of the same script) | `python scripts\live_openai_check.py` (now seven `OK` lines) | last line `OK  adk destination:` | **NOT RUN** |
 | 3 | Phase 5-6 against the real model (checks 5 and 6 of the same script: the LLM agents, then the whole LangGraph workflow; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints six `OK` lines) | exit 0, six `OK` lines, last two start `OK  agents:` and `OK  workflow:` | **PASSED on the user's Windows machine, 2026-11-11, model gpt-6-luna, Python 3.12**: all six `OK` lines + `RESULT: all live checks passed` (user-reported output). Agents: 6515 tokens, verdict approve. Workflow: status=complete, verdict=approve, revisions=0, 5787 tokens. Itinerary call took 22-29 s (3.6k output tokens). Weather/places were DEMO. |
 

@@ -193,11 +193,23 @@ class Issue(Frozen):
     day: int | None = None
 
 
+class DayGeography(Frozen):
+    """Estimated movement for one day (straight-line distances; not a routing result)."""
+
+    day_number: int
+    stops: int
+    route_km: float
+    best_order_km: float            # shortest possible order of the same stops: the gap shows wasted backtracking
+    travel_minutes: int
+    longest_hop_km: float
+
+
 class CriticReport(Frozen):
     verdict: Literal["approve", "revise", "blocked"]   # blocked = information is missing, revising cannot fix it
     issues: list[Issue]
     revision_requests: list[str]                        # code-generated, safe to feed back to the Itinerary agent
     checks_run: list[str]
+    geography: list[DayGeography] = Field(default_factory=list)
 
 
 # ------------------------------------------------------------------ final plan (the JSON the frontend receives)

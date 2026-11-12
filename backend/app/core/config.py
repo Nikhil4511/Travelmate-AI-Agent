@@ -94,7 +94,7 @@ class Settings(BaseSettings):
     hotels_provider: Literal["demo", "amadeus"] = "demo"
     weather_provider: Literal["demo", "open_meteo", "openweather"] = "open_meteo"
     discovery_provider: Literal["demo", "osm"] = "osm"
-    currency_provider: Literal["frankfurter", "exchangerate_api"] = "frankfurter"
+    currency_provider: Literal["frankfurter", "none", "exchangerate_api"] = "frankfurter"   # none = same-currency only
     amadeus_client_id: str = ""
     amadeus_client_secret: SecretStr = SecretStr("")
     weather_api_key: SecretStr = SecretStr("")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from typing import Protocol, runtime_checkable
 
@@ -20,6 +21,8 @@ class Conversion:
     amount: Decimal
     rate: Decimal
     provenance: Provenance
+    rate_date: date | None = None
+    source: str = ""            # where the rate came from, for the budget's notes; empty = no conversion happened
 
 
 @runtime_checkable

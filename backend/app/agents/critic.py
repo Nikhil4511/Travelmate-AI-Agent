@@ -12,11 +12,13 @@ from typing import Literal
 
 from app.agents.base import AgentResult, execute, ok
 from app.agents.geo import haversine_km
+from app.agents.itinerary_geography import geography_issues
 from app.agents.itinerary_rules import check_itinerary
 from app.schemas.agents import (
     BudgetPlan,
     CoordinatorOutput,
     CriticReport,
+    DayGeography,
     DestinationBrief,
     DiscoveryReport,
     FlightReport,
@@ -35,7 +37,7 @@ OUTDOOR_CATEGORIES = {"attraction", "experience"}
 FIXABLE_BY_REVISION = {
     "DAY_NUMBERS", "EMPTY_DAY", "TOO_MANY_ACTIVITIES", "BAD_TIME", "TIME_ORDER", "OVERLAP", "UNKNOWN_PLACE",
     "MISSING_PLACE", "OUTSIDE_OPENING_HOURS", "INFEASIBLE_TRAVEL", "UNSUPPORTED_LINK", "UNSUPPORTED_PRICE_CLAIM",
-    "OVER_BUDGET", "WEATHER_CONFLICT",
+    "OVER_BUDGET", "WEATHER_CONFLICT", "DAY_TRAVEL_TOO_LONG", "ZIGZAG_ROUTE",
 }
 REVISION_TEXT = {  # fixed texts for codes whose generic message would be misleading
     "OVER_BUDGET": "The estimated total exceeds the budget: choose cheaper flight or hotel options.",
@@ -49,6 +51,7 @@ def review(
 ) -> CriticReport:
     issues: list[Issue] = []
     checks: list[str] = []
+    geography: list[DayGeography] = []
 
     def add(severity: Literal["error", "warning", "info"], code: str, message: str, day: int | None = None) -> None:
         issues.append(Issue(severity=severity, code=code, message=message, day=day))
@@ -74,6 +77,8 @@ def review(
     checks.append("geographic_feasibility")
     if itinerary and places:
         by_id = {p.place_id: p for p in places.places}
+        geography, geo_issues = geography_issues(itinerary.days, by_id)
+        issues.extend(geo_issues)
         used = {a.place_id for d in itinerary.days for a in d.activities if a.place_id in by_id}
         pts = [(by_id[i].latitude, by_id[i].longitude) for i in used]
         if len(pts) > 1:
@@ -147,7 +152,8 @@ def review(
                                  + f": {issue.message}")
         if text not in requests and issue.code in FIXABLE_BY_REVISION:
             requests.append(text)
-    return CriticReport(verdict=verdict, issues=issues, revision_requests=requests[:12], checks_run=checks)
+    return CriticReport(verdict=verdict, issues=issues, revision_requests=requests[:12], checks_run=checks,
+                        geography=geography)
 
 
 async def run_critic_agent(

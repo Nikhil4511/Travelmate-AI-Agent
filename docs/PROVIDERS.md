@@ -5,6 +5,7 @@
 | Weather | Open-Meteo forecast + archive | Real | No (free, non-commercial) | `WEATHER_PROVIDER=open_meteo` |
 | Places, attractions, restaurants, cafes, shops, experiences | OpenStreetMap via Overpass | Real | No | `DISCOVERY_PROVIDER=osm` |
 | Geocoding (name -> coordinates) | Open-Meteo geocoder, then Nominatim | Real | No | automatic (needs either of the above) |
+| Currency conversion | Frankfurter (ECB reference rates) | Real (daily rates, ~30 currencies) | No | `CURRENCY_PROVIDER=frankfurter` (`none` = same currency only) |
 | Flights | Demo | **No, sample data** | Amadeus (later) | `FLIGHTS_PROVIDER=demo` |
 | Hotels | Demo | **No, sample data** | Amadeus (later) | `HOTELS_PROVIDER=demo` |
 
@@ -46,5 +47,12 @@ Agents, the budget, the graph and the UI do not change: they already read proven
 ```powershell
 python scripts\live_provider_check.py
 ```
-Expected: five `OK` lines for geocoding, weather forecast, climate averages, places and cache, then
+Expected: `OK` lines for geocoding, weather forecast, climate averages, places, places cache and currency, then
 `OK  flights/hotels stay demo`, then `RESULT: all live provider checks passed`. Exit code `2` = BLOCKED (network unreachable).
+
+## Currency (Phase 9)
+- Rates come from Frankfurter (ECB reference rates, updated once per working day), cached 6 h; an expired saved rate (<= 7 days) is used
+  when the service is down and labelled `cached_live`. Without any rate the amount is **not** converted: the budget lists it under
+  `unconverted` and is marked incomplete. A currency the ECB does not publish behaves the same way.
+- The budget states the rate, its date and its source in its notes. Frankfurter v1 is documented as deprecated but still working;
+  the URL is a constructor argument so v2 can be adopted without redesign (the live check will show if v1 stops answering).

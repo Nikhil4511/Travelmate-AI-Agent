@@ -18,7 +18,7 @@ def build_graph_deps(settings: Settings, gateway: LLMGateway, cache: JsonCache) 
     providers = build_data_providers(settings, cache)
     deps = GraphDeps(
         settings=settings, gateway=gateway, flights=providers.flights, hotels=providers.hotels,
-        weather=providers.weather, discovery=providers.discovery,
+        weather=providers.weather, discovery=providers.discovery, converter=providers.converter,
         destination_specialist=build_destination_specialist(settings),
     )
     return deps, providers

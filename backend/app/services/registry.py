@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from app.core.config import Settings
 from app.core.exceptions import ConfigError
 from app.services.cache import JsonCache
+from app.services.currency.base import CurrencyConverter, IdentityConverter
+from app.services.currency.frankfurter import FrankfurterConverter
 from app.services.discovery.base import DiscoveryProvider
 from app.services.discovery.demo import DemoDiscoveryProvider
 from app.services.discovery.osm import DEFAULT_ENDPOINTS, OpenStreetMapDiscoveryProvider
@@ -51,6 +53,7 @@ class DataProviders:
     weather: WeatherProvider
     discovery: DiscoveryProvider
     geocoder: Geocoder | None = None
+    converter: CurrencyConverter = field(default_factory=IdentityConverter)
     _clients: list[ExternalApiClient] = field(default_factory=list)
 
     async def aclose(self) -> None:
@@ -92,5 +95,13 @@ def build_data_providers(settings: Settings, cache: JsonCache) -> DataProviders:
     else:
         raise ConfigError(f"DISCOVERY_PROVIDER={settings.discovery_provider!r} is not implemented")
 
+    converter: CurrencyConverter
+    if settings.currency_provider == "none":
+        converter = IdentityConverter()
+    elif settings.currency_provider == "frankfurter":
+        converter = FrankfurterConverter(client("frankfurter"), cache)
+    else:
+        raise ConfigError(f"CURRENCY_PROVIDER={settings.currency_provider!r} is not implemented")
+
     return DataProviders(flights=get_flight_provider(settings), hotels=get_hotel_provider(settings), weather=weather,
-                         discovery=discovery, geocoder=geocoder, _clients=clients)
+                         discovery=discovery, geocoder=geocoder, converter=converter, _clients=clients)

@@ -6,7 +6,8 @@ Checks, in order:
   3. Weather: dates ~100 days out are labelled climate averages, never forecasts (provenance estimated)
   4. Places (Overpass): real attractions and restaurants near Lisbon, attribution present, no invented ratings
   5. Cache: the same places search again is served from the cache (provenance cached_live, no second API call)
-  6. Flights and hotels are still DEMO and carry the demo disclaimer
+  6. Currency: a real exchange rate (Frankfurter / ECB) converts EUR to USD and INR plausibly, and is then cached
+  7. Flights and hotels are still DEMO and carry the demo disclaimer
 
 Usage (repo root, backend venv active):   python scripts/live_provider_check.py
 Exit codes: 0 all passed, 1 a check failed, 2 BLOCKED (the network could not be reached at all).
@@ -122,6 +123,18 @@ async def run() -> int:
         require(result.provenance is Provenance.CACHED_LIVE, f"expected cached_live, got {result.provenance}")
         return "second search served from cache (cached_live)"
 
+    async def currency() -> str:
+        from decimal import Decimal
+
+        usd = await providers.converter.convert(Decimal(100), "EUR", "USD")
+        inr = await providers.converter.convert(Decimal(100), "EUR", "INR")
+        require(usd.provenance is Provenance.LIVE and usd.source, f"expected a live rate, got {usd.provenance}")
+        require(Decimal(70) < usd.amount < Decimal(180), f"100 EUR = {usd.amount} USD is implausible")
+        require(Decimal(4000) < inr.amount < Decimal(20000), f"100 EUR = {inr.amount} INR is implausible")
+        again = await providers.converter.convert(Decimal(100), "EUR", "USD")
+        require(again.provenance is Provenance.CACHED_LIVE, "second conversion should come from the cache")
+        return f"100 EUR = {usd.amount} USD, {inr.amount} INR ({usd.source}, {usd.rate_date})"
+
     async def demo_flights_hotels() -> str:
         flights = await providers.flights.search(
             FlightQuery(origin="Delhi", destination="Lisbon", depart_date=today + timedelta(days=30)))
@@ -138,6 +151,7 @@ async def run() -> int:
         await step("weather climate averages", normals)
         await step("places (OpenStreetMap)", places)
         await step("places cache", cached)
+        await step("currency (Frankfurter)", currency)
         await step("flights/hotels stay demo", demo_flights_hotels, network=False)
     finally:
         await providers.aclose()

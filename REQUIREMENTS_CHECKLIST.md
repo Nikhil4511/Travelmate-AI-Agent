@@ -56,7 +56,14 @@
 - [!] Live check against the real services: NOT RUN (`scripts/live_provider_check.py`)
 - [ ] UI badges and OSM/Open-Meteo attribution on screen (frontend phase)
 
-## Phases 9 to 14
+## Phase 9: Budget, geography, critic quality
+- [x] Real currency conversion (Frankfurter) with cache/stale/never-guess; budget states rate and source
+- [x] Route geography metrics + ZIGZAG / HEAVY / TOO_LONG rules wired into the Critic and revision loop
+- [x] Programmatic evals: 18 labelled Critic scenarios (precision = recall = 1.00), revision convergence and cap
+- [!] Live currency check: NOT RUN (`scripts/live_provider_check.py`)
+- [ ] Destination-specific cost data (allowances are placeholders); routing provider (needs key)
+
+## Phases 10 to 14
 - [ ] (LLM gateway done in Phase 4; individual agents done in Phase 5)
-- [ ] Travel intelligence  - [ ] Premium frontend (14 pages)
+- [ ] Premium frontend (14 pages)
 - [ ] Integration  - [ ] LangSmith  - [ ] Security audit  - [ ] Deployment

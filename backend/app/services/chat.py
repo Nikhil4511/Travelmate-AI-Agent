@@ -13,6 +13,7 @@ from app.agents.prompts import load_prompt, untrusted
 from app.core.exceptions import NotFound, ServiceUnavailable
 from app.llm import LLMGateway
 from app.models import Conversation, Message, PlanningRun, Trip
+from app.observability import trace_scope
 
 MAX_MESSAGE_CHARS = 1_000
 HISTORY_TURNS = 6
@@ -96,11 +97,12 @@ class ChatService:
             raise NotFound("Plan this trip first, then you can ask questions about it.")
         prior = await self.history(user_id, trip_id, limit=HISTORY_TURNS)
         history = "\n".join(f"{m.role}: {m.content[:300]}" for m in prior) or "(none)"
-        result = await self._gateway.text(
-            load_prompt("trip_chat", 1),
-            {"plan": untrusted("saved_plan", plan_summary(plan)), "history": untrusted("chat_history", history),
-             "message": untrusted("traveller", text)},
-            node="chat")
+        with trace_scope("trip_chat", travelmate_trip_id=str(trip_id)):
+            result = await self._gateway.text(
+                load_prompt("trip_chat", 1),
+                {"plan": untrusted("saved_plan", plan_summary(plan)), "history": untrusted("chat_history", history),
+                 "message": untrusted("traveller", text)},
+                node="chat")
         reply = result.data.strip()[:MAX_REPLY_CHARS] or "I could not come up with an answer. Please rephrase."
         now = datetime.now(UTC)           # explicit and distinct: server-side now() is identical within one transaction
         user_msg = Message(conversation_id=convo.id, role="user", content=text, created_at=now)

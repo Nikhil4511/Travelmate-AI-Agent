@@ -28,6 +28,7 @@ from app.agents.langgraph.graph import build_graph, run_config
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, NotFound, RateLimited
 from app.models import AgentExecutionLog, PlanningRun, Trip
+from app.observability import trace_scope
 from app.repositories.trips import TripRepository
 
 log = structlog.get_logger("planning")
@@ -180,7 +181,9 @@ class PlanningRunner:
     async def _drive(self, run: PlanningRun, graph_input: Any) -> RunOutcome:
         graph, config = self._graph(), run_config(run.thread_id)
         try:
-            await asyncio.wait_for(graph.ainvoke(graph_input, config), timeout=self._settings.run_timeout_seconds)
+            with trace_scope("planning_run", travelmate_run_id=str(run.id), travelmate_trip_id=str(run.trip_id),
+                             resumed=isinstance(graph_input, Command)):
+                await asyncio.wait_for(graph.ainvoke(graph_input, config), timeout=self._settings.run_timeout_seconds)
         except TimeoutError:
             log.warning("run_timeout", run_id=str(run.id))
             await self._record(run, graph, status="failed")

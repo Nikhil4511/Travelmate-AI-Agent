@@ -24,6 +24,7 @@ from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.database.session import create_engine, create_session_factory
 from app.llm import LLMGateway
+from app.observability import configure_tracing, get_tracing
 from app.services.cache import RedisCache
 from app.services.graph_factory import build_graph_deps
 from app.services.planning import PlanningRunner
@@ -40,6 +41,7 @@ async def ping_job(_ctx: dict[str, Any]) -> str:
 async def startup(ctx: dict[str, Any]) -> None:
     settings: Settings = get_settings()
     configure_logging(settings.log_level)
+    configure_tracing(settings)
     stack = AsyncExitStack()
     engine = create_engine(settings.database_url)
     redis = Redis.from_url(settings.redis_url, socket_connect_timeout=2, socket_timeout=2)
@@ -55,6 +57,7 @@ async def startup(ctx: dict[str, Any]) -> None:
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
+    await get_tracing().flush()
     await ctx["stack"].aclose()
 
 

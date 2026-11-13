@@ -449,6 +449,29 @@ providers yet, so no live weather/places/exchange rates exist). Cross-currency b
 
 ---
 
+## Phase 12: LangSmith tracing
+
+### Built
+- `app/observability/`: `configure_tracing` (API and worker startup), `trace_scope` (wraps each planning run and each chat message),
+  `redaction.py`. Dedicated `langsmith.Client` with redaction hooks, sampling and optional endpoint.
+- Settings: `LANGSMITH_ENDPOINT`, `LANGSMITH_SAMPLE_RATE`; production rejects redaction off and http endpoints.
+- Gateway call metadata now includes the node name next to the prompt tag. `docs/OBSERVABILITY.md`, `.env.example`.
+- `scripts/live_langsmith_check.py` (needs your key): sends a marker run, finds it through the LangSmith API, checks redaction.
+
+### Verified (executed here)
+- Backend 751 passed, ruff and mypy clean. New: 4 redaction unit tests and 6 tracing integration tests against a local capture
+  server: default redaction keeps traveller text, e-mails and keys out of the payload; content mode still masks secrets/e-mails;
+  disabled sends nothing even with LANGSMITH_* in the environment; an unreachable endpoint neither breaks nor slows planning;
+  sampling 0 sends nothing; config rules. Mutation check: switching content hiding off made 2 tests fail.
+
+### NOT verified
+- That the real LangSmith cloud accepts and displays these traces (live check NOT RUN, needs your key).
+- Redaction is pattern-based: with redaction turned OFF, names or addresses written in free text are not masked.
+  Token usage display in LangSmith with hidden content is untested.
+- No LangSmith datasets, online evaluators or feedback scores are wired; offline evals remain in `tests/evals`.
+
+---
+
 ## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
@@ -463,6 +486,7 @@ runs them on their own machine and reports success.
 | 3 | Phase 5-6 against the real model (checks 5 and 6 of the same script: the LLM agents, then the whole LangGraph workflow; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints six `OK` lines) | exit 0, six `OK` lines, last two start `OK  agents:` and `OK  workflow:` | **PASSED on the user's Windows machine, 2026-11-11, model gpt-6-luna, Python 3.12**: all six `OK` lines + `RESULT: all live checks passed` (user-reported output). Agents: 6515 tokens, verdict approve. Workflow: status=complete, verdict=approve, revisions=0, 5787 tokens. Itinerary call took 22-29 s (3.6k output tokens). Weather/places were DEMO. |
 | 6 | Phase 10 browser flows (Playwright, real PG/Redis/API/Streamlit) | `python e2e/stack.py` (set `E2E_PYTHON` to a Python with Playwright) | 9 PASS lines | **PASSED in sandbox** (9/9). NOT run on your machine yet. |
 | 7 | Phase 11 planning through the real worker with YOUR OpenAI key (Docker or local: API + `arq app.workers.worker.WorkerSettings`, set LLM_ENABLED=true) | create a trip in the UI, press Plan this trip | plan appears; chat answers | **NOT RUN** (sandbox e2e used a fake model server) |
+| 8 | Phase 12 LangSmith live check | `python scripts\live_langsmith_check.py` (key in `.env`) | `RESULT: all live LangSmith checks passed` | **NOT RUN** |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.
 Only offline/local-process evidence exists today (fake OpenAI-protocol server; real PostgreSQL and Redis processes run

@@ -87,7 +87,9 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = False
     langsmith_api_key: SecretStr = SecretStr("")
     langsmith_project: str = "TravelMate-AI"
-    trace_redaction_enabled: bool = True
+    langsmith_endpoint: str = ""        # empty = LangSmith cloud; set for EU/self-hosted
+    langsmith_sample_rate: float = Field(1.0, ge=0.0, le=1.0)
+    trace_redaction_enabled: bool = True  # True: traces show structure, tokens and errors but not user/model text
 
     # Providers (credentials needed only for the provider selected)
     flights_provider: Literal["demo", "amadeus"] = "demo"
@@ -158,6 +160,12 @@ class Settings(BaseSettings):
             need("adk_service_url", self.adk_service_url, "ADK_MODE=service")
         if self.langsmith_tracing:
             need("langsmith_api_key", self.langsmith_api_key, "LANGSMITH_TRACING=true")
+            if self.langsmith_endpoint and not self.langsmith_endpoint.startswith(("https://", "http://")):
+                found.append("LANGSMITH_ENDPOINT must start with https:// or http://")
+            if self.is_production and self.langsmith_endpoint.startswith("http://"):
+                found.append("LANGSMITH_ENDPOINT must use https in production")
+            if self.is_production and not self.trace_redaction_enabled:
+                found.append("TRACE_REDACTION_ENABLED=false is not allowed in production (traces would hold user text)")
         if "amadeus" in (self.flights_provider, self.hotels_provider):
             need("amadeus_client_id", self.amadeus_client_id, "an Amadeus provider is enabled")
             need("amadeus_client_secret", self.amadeus_client_secret, "an Amadeus provider is enabled")

@@ -22,6 +22,7 @@ from app.database.session import create_engine, create_session_factory
 from app.llm import LLMGateway
 from app.middleware.body_limit import BodySizeLimitMiddleware
 from app.middleware.request_context import RequestContextMiddleware, SecurityHeadersMiddleware
+from app.observability import configure_tracing, get_tracing
 from app.services.auth import AuthService
 from app.services.email import LogOnlyEmailSender
 from app.services.queue import ArqQueue
@@ -48,12 +49,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings, app.state.session_factory, PasswordService(settings), app.state.rate_limiter,
             LogOnlyEmailSender(settings),
         )
+        configure_tracing(settings)
         app.state.queue = ArqQueue(settings.redis_url)
         app.state.gateway = LLMGateway(settings) if settings.llm_enabled else None
         logger.info("app_started", environment=settings.environment, version=__version__)
         try:
             yield
         finally:
+            await get_tracing().flush()
             await app.state.queue.aclose()
             await redis.aclose()
             await engine.dispose()

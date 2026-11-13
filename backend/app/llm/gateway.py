@@ -141,7 +141,7 @@ class LLMGateway:
             budget.check()
         started = time.perf_counter()
         attempts = 0
-        config: Any = {"run_name": node, "tags": ["travelmate", tier], "metadata": {"prompt": prompt_tag}}
+        config: Any = {"run_name": node, "tags": ["travelmate", tier], "metadata": {"prompt": prompt_tag, "node": node}}
 
         async def once() -> BaseMessage:
             try:

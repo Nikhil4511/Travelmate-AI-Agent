@@ -13,16 +13,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
 from app import __version__
-from app.api.routes import admin, auth, health, trips
+from app.api.routes import admin, auth, health, runs, trips
 from app.core.config import Settings, get_settings
 from app.core.error_handlers import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.security import PasswordService
 from app.database.session import create_engine, create_session_factory
+from app.llm import LLMGateway
 from app.middleware.body_limit import BodySizeLimitMiddleware
 from app.middleware.request_context import RequestContextMiddleware, SecurityHeadersMiddleware
 from app.services.auth import AuthService
 from app.services.email import LogOnlyEmailSender
+from app.services.queue import ArqQueue
 from app.services.rate_limit import RateLimiter
 
 logger = get_logger(__name__)
@@ -46,10 +48,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings, app.state.session_factory, PasswordService(settings), app.state.rate_limiter,
             LogOnlyEmailSender(settings),
         )
+        app.state.queue = ArqQueue(settings.redis_url)
+        app.state.gateway = LLMGateway(settings) if settings.llm_enabled else None
         logger.info("app_started", environment=settings.environment, version=__version__)
         try:
             yield
         finally:
+            await app.state.queue.aclose()
             await redis.aclose()
             await engine.dispose()
             logger.info("app_stopped")
@@ -84,4 +89,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(admin.router)
     app.include_router(trips.router)
+    app.include_router(runs.router)
     return app

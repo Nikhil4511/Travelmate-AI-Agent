@@ -42,7 +42,7 @@
 - [x] Typed state, supervisor, parallel research, conditional routing, capped Critic revision loop
 - [x] Retries/backoff, timeouts, failure isolation, HITL interrupt/resume, PostgreSQL checkpointing + run/agent logs (real PostgreSQL tests)
 - [x] Real-model end-to-end run: PASSED on user's machine (checks 5-6), happy path only
-- [ ] HTTP endpoint / worker / frontend trigger (Phase 9)
+- [x] HTTP endpoint / worker / frontend trigger (Phase 11; verified with a fake model server, real-model run NOT RUN)
 
 ## Phase 7: ADK
 - [x] ADK specialist behind adapter Protocol, optional (`ADK_ENABLED`), no silent fallback, offline contract tests

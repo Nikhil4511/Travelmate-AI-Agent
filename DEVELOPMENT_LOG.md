@@ -420,6 +420,35 @@ providers yet, so no live weather/places/exchange rates exist). Cross-currency b
 
 ---
 
+## Phase 11: runs API, worker, polling, chat
+
+### Built
+- Migration `0002`: `planning_runs` now stores the outcome (plan, plan_status, questions, warnings, reason) so the API never loads the graph.
+- `PlanningRunner` split: `create_run` (ownership, daily limit, one active run per trip), `execute` / `execute_resume` (worker),
+  `queue_answer` (double submit gives 409), `mark_failed`. A replayed job returns the stored outcome instead of re-running.
+- `app/services/queue.py` (`ArqQueue`, lazy connection; outage gives a clear 503 and the run is marked failed, not stuck).
+- Worker jobs `run_planning` / `resume_planning`: never re-raise (failure is recorded with a generic reason, no retry, no double token spend).
+- API: `POST /trips/{id}/runs` (202), `GET /trips/{id}/runs/latest`, `GET /runs/{id}`, `POST /runs/{id}/answer` (202),
+  `GET /trips/{id}/plan`, `GET|POST /trips/{id}/chat`. All ownership-scoped (other users get 404). 503 when LLM_ENABLED is off.
+- Chat grounded in the saved plan only (`trip_chat.v1` prompt). Demo money values are never put in the prompt. 20 messages/min/user.
+- Frontend: Planning page starts a run, polls every 3 s (`st.fragment`), shows the traveller's questions, then the result;
+  the plan pages read the real plan; the Assistant page is live for planned trips (output shown as plain text).
+
+### Verified (executed here)
+- Backend 741 passed (14 new API/worker integration tests on real PostgreSQL + Redis + a real ARQ worker; scripted chat model),
+  ruff and mypy clean. Frontend 52 passed. Playwright e2e 10/10, including a real trip planned through the worker:
+  start, clarifying question, answer, progress, itinerary, flights and hotels without demo prices, chat reply.
+- Bug found by tests: chat messages saved in one transaction had identical `created_at`, so history order was wrong; timestamps are now explicit.
+
+### NOT verified
+- The e2e answers model calls with `e2e/fake_openai.py` (a tiny OpenAI-protocol server). It proves the app wiring, NOT model quality
+  or that the real OpenAI service accepts these prompts. The real-model run through the worker is NOT RUN (needs your key).
+- Providers in e2e are demo (weather/places/flights/hotels); the Frankfurter/Open-Meteo/OSM live check is still NOT RUN.
+- No cancel-run endpoint, no run history list, no streaming (polling only). Chat has no cost budget beyond the rate limit.
+- Docker Compose worker/API with these settings: NOT RUN.
+
+---
+
 ## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
@@ -433,6 +462,7 @@ runs them on their own machine and reports success.
 | 4 | Phase 7 ADK Destination Research against the real model (check 7 of the same script) | `python scripts\live_openai_check.py` (now seven `OK` lines) | last line `OK  adk destination:` | **NOT RUN** |
 | 3 | Phase 5-6 against the real model (checks 5 and 6 of the same script: the LLM agents, then the whole LangGraph workflow; DEMO places/weather) | `python scripts\live_openai_check.py` (same command; now prints six `OK` lines) | exit 0, six `OK` lines, last two start `OK  agents:` and `OK  workflow:` | **PASSED on the user's Windows machine, 2026-11-11, model gpt-6-luna, Python 3.12**: all six `OK` lines + `RESULT: all live checks passed` (user-reported output). Agents: 6515 tokens, verdict approve. Workflow: status=complete, verdict=approve, revisions=0, 5787 tokens. Itinerary call took 22-29 s (3.6k output tokens). Weather/places were DEMO. |
 | 6 | Phase 10 browser flows (Playwright, real PG/Redis/API/Streamlit) | `python e2e/stack.py` (set `E2E_PYTHON` to a Python with Playwright) | 9 PASS lines | **PASSED in sandbox** (9/9). NOT run on your machine yet. |
+| 7 | Phase 11 planning through the real worker with YOUR OpenAI key (Docker or local: API + `arq app.workers.worker.WorkerSettings`, set LLM_ENABLED=true) | create a trip in the UI, press Plan this trip | plan appears; chat answers | **NOT RUN** (sandbox e2e used a fake model server) |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.
 Only offline/local-process evidence exists today (fake OpenAI-protocol server; real PostgreSQL and Redis processes run

@@ -2,13 +2,13 @@
 
 `SamplePlanSource` serves a bundled SAMPLE plan (generated with the demo providers by
 scripts/generate_sample_plan.py) for the preview mode, and every page that uses it says so.
-`ApiPlanSource` is the real source: planning runs are wired to the API in the integration phase;
-until then it reports that honestly instead of inventing a plan.
+`ApiPlanSource` is the real source (Phase 11); when a trip has no plan it says so instead of inventing one.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol
@@ -44,12 +44,21 @@ class SamplePlanSource:
 
 
 class ApiPlanSource:
+    """The real source: the latest completed plan of the signed-in user's trip, fetched through the API."""
+
     is_sample = False
 
+    def __init__(self, fetch: Callable[[str], dict[str, Any] | None] | None = None) -> None:
+        self._fetch = fetch
+
     def plan_for(self, trip_id: str) -> dict[str, Any]:
-        raise PlanUnavailable("AI planning for your own trips is connected in the next release. "
-                              "Use the sample trip to see how a finished plan looks.")
+        if not trip_id:
+            raise PlanUnavailable("Open one of your trips first (Saved trips), then come back here.")
+        plan = self._fetch(trip_id) if self._fetch else None
+        if plan is None:
+            raise PlanUnavailable("This trip has not been planned yet. Start planning from the Planning page.")
+        return plan
 
 
-def get_plan_source(preview: bool) -> PlanSource:
-    return SamplePlanSource() if preview else ApiPlanSource()
+def get_plan_source(preview: bool, fetch: Callable[[str], dict[str, Any] | None] | None = None) -> PlanSource:
+    return SamplePlanSource() if preview else ApiPlanSource(fetch)

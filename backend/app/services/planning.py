@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.langgraph.deps import GraphDeps
 from app.agents.langgraph.graph import build_graph, run_config
 from app.core.config import Settings
-from app.core.exceptions import NotFound, RateLimited
+from app.core.exceptions import ConflictError, NotFound, RateLimited
 from app.models import AgentExecutionLog, PlanningRun, Trip
 from app.repositories.trips import TripRepository
 
@@ -46,21 +46,101 @@ class RunOutcome:
     reason: str | None = None         # why a run without a plan ended (user-safe)
 
 
+def request_text(trip: Trip) -> str:
+    """The traveller's saved trip as one natural-language request for the Coordinator.
+
+    Only structured fields are used. Free-text preference values are length-capped and treated as data by the agents.
+    """
+    parts = [f"Plan a trip to {trip.destination_name}"]
+    if trip.origin:
+        parts.append(f"from {trip.origin}")
+    parts.append(f"from {trip.start_date.isoformat()} to {trip.end_date.isoformat()}")
+    travellers = f"{trip.adults} adult(s)" + (f" and {trip.children} child(ren)" if trip.children else "")
+    parts.append(f"for {travellers}")
+    if trip.budget_total is not None:
+        parts.append(f"with a total budget of {trip.budget_total} {trip.currency}")
+    text = " ".join(parts) + "."
+    prefs = trip.preferences or {}
+    raw = prefs.get("interests")
+    interests = [str(i)[:40] for i in raw[:12]] if isinstance(raw, list) else []
+    if interests:
+        text += f" Interests: {', '.join(interests)}."
+    if isinstance(prefs.get("pace"), str):
+        text += f" Preferred pace: {prefs['pace'][:20]}."
+    return text
+
+
 class PlanningRunner:
-    def __init__(self, db: AsyncSession, settings: Settings, deps_factory: Callable[[], GraphDeps],
-                 checkpointer: BaseCheckpointSaver[Any]) -> None:
+    def __init__(self, db: AsyncSession, settings: Settings, deps_factory: Callable[[], GraphDeps] | None = None,
+                 checkpointer: BaseCheckpointSaver[Any] | None = None) -> None:
         self._db, self._settings, self._deps_factory, self._saver = db, settings, deps_factory, checkpointer
 
     # ------------------------------------------------------------------ public API
-    async def start(self, *, user_id: uuid.UUID, trip_id: uuid.UUID, user_text: str) -> RunOutcome:
+    async def create_run(self, *, user_id: uuid.UUID, trip_id: uuid.UUID, status: str = "queued") -> PlanningRun:
+        """Ownership + daily limit + a run row. Nothing is executed here (the API calls this, the worker executes)."""
         await TripRepository(self._db, user_id, max_trips=self._settings.max_trips_per_user).get(trip_id)  # ownership
         await self._enforce_daily_limit(user_id)
-        run = PlanningRun(trip_id=trip_id, thread_id=uuid.uuid4().hex, status="running")
+        active = (await self._db.execute(
+            select(func.count()).select_from(PlanningRun)
+            .where(PlanningRun.trip_id == trip_id, PlanningRun.status.in_(("queued", "running"))))).scalar_one()
+        if active:
+            raise ConflictError("This trip is already being planned.")
+        run = PlanningRun(trip_id=trip_id, thread_id=uuid.uuid4().hex, status=status)
         self._db.add(run)
         await self._db.commit()
-        state = {"user_text": user_text, "today": date.today().isoformat(), "revision_count": 0,
-                 "clarification_rounds": 0, "status": "running"}
-        return await self._drive(run, state)
+        return run
+
+    async def start(self, *, user_id: uuid.UUID, trip_id: uuid.UUID, user_text: str) -> RunOutcome:
+        run = await self.create_run(user_id=user_id, trip_id=trip_id, status="running")
+        return await self._drive(run, self._initial_state(user_text))
+
+    async def execute(self, run_id: uuid.UUID) -> RunOutcome:
+        """Worker entry point. The caller (API) already checked ownership; the request text comes from the trip row."""
+        run = (await self._db.execute(select(PlanningRun).where(PlanningRun.id == run_id))).scalar_one_or_none()
+        if run is None:
+            raise NotFound("Planning run not found.")
+        if run.status != "queued":
+            return self._stored_outcome(run)                  # a retried job must not run the workflow twice
+        trip = (await self._db.execute(select(Trip).where(Trip.id == run.trip_id))).scalar_one()
+        run.status = "running"
+        await self._db.commit()
+        return await self._drive(run, self._initial_state(request_text(trip)))
+
+    async def execute_resume(self, run_id: uuid.UUID, answer: str) -> RunOutcome:
+        run = (await self._db.execute(select(PlanningRun).where(PlanningRun.id == run_id))).scalar_one_or_none()
+        if run is None:
+            raise NotFound("Planning run not found.")
+        if run.status != "running":
+            return self._stored_outcome(run)
+        return await self._drive(run, Command(resume=answer.strip()[:MAX_ANSWER_CHARS]))
+
+    async def queue_answer(self, *, user_id: uuid.UUID, run_id: uuid.UUID) -> PlanningRun:
+        """Mark an awaiting run as running (so a double submit is rejected); the worker then resumes it."""
+        run = await self._owned_run(user_id, run_id)
+        if run.status != "awaiting_input":
+            raise ConflictError("This run is not waiting for an answer.")
+        run.status = "running"
+        await self._db.commit()
+        return run
+
+    async def run_row(self, *, user_id: uuid.UUID, run_id: uuid.UUID) -> PlanningRun:
+        return await self._owned_run(user_id, run_id)
+
+    async def mark_failed(self, run_id: uuid.UUID, reason: str) -> None:
+        run = (await self._db.execute(select(PlanningRun).where(PlanningRun.id == run_id))).scalar_one_or_none()
+        if run is not None and run.status in ("queued", "running"):
+            run.status, run.reason, run.finished_at = "failed", reason[:300], datetime.now(UTC)
+            await self._db.commit()
+
+    @staticmethod
+    def _initial_state(user_text: str) -> dict[str, Any]:
+        return {"user_text": user_text, "today": date.today().isoformat(), "revision_count": 0,
+                "clarification_rounds": 0, "status": "running"}
+
+    @staticmethod
+    def _stored_outcome(run: PlanningRun) -> RunOutcome:
+        return RunOutcome(run.id, run.status, plan_status=run.plan_status, questions=list(run.questions),
+                          plan=run.plan, warnings=list(run.warnings), reason=run.reason)
 
     async def resume(self, *, user_id: uuid.UUID, run_id: uuid.UUID, answer: str) -> RunOutcome:
         run = await self._owned_run(user_id, run_id)
@@ -77,6 +157,8 @@ class PlanningRunner:
 
     # ------------------------------------------------------------------ internals
     def _graph(self):  # type: ignore[no-untyped-def]
+        if self._deps_factory is None or self._saver is None:
+            raise RuntimeError("this PlanningRunner was built without a graph (API-side use only)")
         return build_graph(self._deps_factory(), self._saver)
 
     async def _owned_run(self, user_id: uuid.UUID, run_id: uuid.UUID) -> PlanningRun:
@@ -110,7 +192,7 @@ class PlanningRunner:
         pending = [i for t in snapshot.tasks for i in t.interrupts]
         values = dict(snapshot.values)
         outcome = self._outcome(run, values, pending=pending)
-        await self._record(run, graph, status=outcome.status, values=values)
+        await self._record(run, graph, status=outcome.status, values=values, outcome=outcome)
         return outcome
 
     def _outcome(self, run: PlanningRun, values: dict[str, Any], *, pending: list[Any]) -> RunOutcome:
@@ -128,7 +210,8 @@ class PlanningRunner:
                               reason="More information is needed to plan this trip.")
         return RunOutcome(run.id, "failed", warnings=warnings, reason="The request could not be processed.")
 
-    async def _record(self, run: PlanningRun, graph: Any, *, status: str, values: dict[str, Any] | None = None) -> None:
+    async def _record(self, run: PlanningRun, graph: Any, *, status: str, values: dict[str, Any] | None = None,
+                      outcome: RunOutcome | None = None) -> None:
         if values is None:
             values = dict((await graph.aget_state(run_config(run.thread_id))).values)
         logged = (await self._db.execute(
@@ -139,6 +222,12 @@ class PlanningRunner:
                 latency_ms=record["duration_ms"], tokens_in=record["tokens_in"], tokens_out=record["tokens_out"],
                 error_code=record["error_code"]))
         run.status = status
+        if outcome is not None:
+            run.plan, run.plan_status = outcome.plan, outcome.plan_status
+            run.questions, run.warnings, run.reason = outcome.questions, outcome.warnings, (outcome.reason or None)
+            if outcome.status == "completed":
+                trip = (await self._db.execute(select(Trip).where(Trip.id == run.trip_id))).scalar_one()
+                trip.status = "planned"
         run.revision_count = values.get("revision_count", 0)
         run.total_tokens = values.get("tokens_used", 0)
         if status in ("completed", "failed"):

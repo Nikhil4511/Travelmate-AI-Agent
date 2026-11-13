@@ -100,6 +100,30 @@ def create_trip(page: Page) -> None:
     page.wait_for_timeout(2500)
 
 
+@flow("plan the trip: questions, progress, result, chat (real worker, fake model server)")
+def plan(page: Page) -> None:
+    # The wizard left us on the Planning page of the new trip.
+    expect(page.get_by_role("button", name="Plan this trip")).to_be_visible(timeout=20000)
+    shot(page, "desktop-plan-start")
+    page.get_by_role("button", name="Plan this trip").click()
+    expect(page.get_by_text("A few quick questions")).to_be_visible(timeout=60000)      # worker ran the Coordinator
+    page.get_by_label("Which city will you travel from?").fill("Delhi")
+    page.get_by_role("button", name="Continue planning").click()
+    expect(page.get_by_text("What was prepared")).to_be_visible(timeout=90000)          # rest of the workflow finished
+    shot(page, "desktop-plan-done")
+    nav(page, "Itinerary")
+    expect(page.get_by_text("Day 1").first).to_be_visible(timeout=15000)
+    shot(page, "desktop-itinerary-real")
+    nav(page, "Flights & hotels")
+    body = page.inner_text("body")
+    assert "Sample data (not a real price)" in body and "699" not in body
+    nav(page, "Assistant")
+    page.get_by_test_id("stChatInputTextArea").fill("What is on day 1?")
+    page.keyboard.press("Enter")
+    expect(page.get_by_text("fake model reply")).to_be_visible(timeout=60000)
+    shot(page, "desktop-chat")
+
+
 @flow("saved trips lists the trip, duplicate, delete")
 def saved(page: Page) -> None:
     nav(page, "Saved trips")
@@ -162,7 +186,7 @@ def main() -> int:
         browser = pw.chromium.launch()
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=1)
         page = ctx.new_page()
-        for fn in (landing, sample_pages, register, create_trip, saved, logout, bad_login):
+        for fn in (landing, sample_pages, register, create_trip, plan, saved, logout, bad_login):
             fn(page)
         ctx.close()
         mobile(browser)

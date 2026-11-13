@@ -102,6 +102,35 @@ def _validation_fields(body: dict[str, Any]) -> dict[str, str]:
     return fields
 
 
+class Run(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    trip_id: str
+    status: str
+    plan_status: str | None = None
+    questions: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    reason: str | None = None
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+
+    @property
+    def active(self) -> bool:
+        return self.status in ("queued", "running")
+
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    role: str
+    content: str
+
+
+CHAT_TIMEOUT = 60.0
+
+
 class ApiClient:
     def __init__(self, base_url: str, timeout: float = 5.0, transport: httpx.BaseTransport | None = None,
                  token: str | None = None) -> None:
@@ -110,10 +139,11 @@ class ApiClient:
 
     # ------------------------------------------------------------------ plumbing
     def _request(self, method: str, path: str, *, json: Any = None, params: dict[str, Any] | None = None,
-                 expect: tuple[int, ...] = (200,)) -> httpx.Response:
+                 expect: tuple[int, ...] = (200,), timeout: float | None = None) -> httpx.Response:
         headers = {"Authorization": f"Bearer {self._token}"} if self._token else {}
         try:
-            response = self._client.request(method, path, json=json, params=params, headers=headers)
+            response = self._client.request(method, path, json=json, params=params, headers=headers,
+                                            **({"timeout": timeout} if timeout else {}))
         except httpx.HTTPError as exc:
             raise ApiUnavailable(f"Cannot reach the API ({type(exc).__name__}).") from exc
         if response.status_code in expect:
@@ -203,3 +233,49 @@ class ApiClient:
 
     def close(self) -> None:
         self._client.close()
+
+    # ------------------------------------------------------------------ planning runs and chat
+    def start_run(self, trip_id: str) -> Run:
+        return self._parse(Run, self._request("POST", f"/trips/{trip_id}/runs", expect=(202,)))
+
+    def latest_run(self, trip_id: str) -> Run | None:
+        try:
+            return self._parse(Run, self._request("GET", f"/trips/{trip_id}/runs/latest"))
+        except ApiError as exc:
+            if exc.status == 404:
+                return None
+            raise
+
+    def get_run(self, run_id: str) -> Run:
+        return self._parse(Run, self._request("GET", f"/runs/{run_id}"))
+
+    def answer_run(self, run_id: str, answer: str) -> Run:
+        return self._parse(Run, self._request("POST", f"/runs/{run_id}/answer", json={"answer": answer},
+                                              expect=(202,)))
+
+    def trip_plan(self, trip_id: str) -> dict[str, Any] | None:
+        """The latest completed plan, or None if the trip has not been planned yet."""
+        try:
+            body = self._request("GET", f"/trips/{trip_id}/plan").json()
+        except ApiError as exc:
+            if exc.status == 404:
+                return None
+            raise
+        plan = body.get("plan") if isinstance(body, dict) else None
+        if not isinstance(plan, dict):
+            raise ApiUnavailable("The API returned an unreadable plan.")
+        return plan
+
+    def chat_history(self, trip_id: str) -> list[ChatMessage]:
+        rows = self._request("GET", f"/trips/{trip_id}/chat").json()
+        try:
+            return [ChatMessage.model_validate(r) for r in rows]
+        except (ValidationError, TypeError) as exc:
+            raise ApiUnavailable("The API returned an unreadable response.") from exc
+
+    def chat_send(self, trip_id: str, message: str) -> ChatMessage:
+        body = self._request("POST", f"/trips/{trip_id}/chat", json={"message": message}, timeout=CHAT_TIMEOUT).json()
+        try:
+            return ChatMessage.model_validate(body["assistant"])
+        except (ValidationError, KeyError, TypeError) as exc:
+            raise ApiUnavailable("The API returned an unreadable response.") from exc

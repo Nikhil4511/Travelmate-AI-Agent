@@ -27,7 +27,7 @@ from app.agents.langgraph.deps import GraphDeps
 from app.agents.langgraph.graph import build_graph, run_config
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, NotFound, RateLimited
-from app.models import AgentExecutionLog, PlanningRun, Trip
+from app.models import AgentExecutionLog, PlanningRun, Trip, User
 from app.observability import trace_scope
 from app.repositories.trips import TripRepository
 
@@ -47,14 +47,19 @@ class RunOutcome:
     reason: str | None = None         # why a run without a plan ended (user-safe)
 
 
+def _one_line(value: str, limit: int) -> str:
+    """Free text becomes one short printable line, so it cannot add lines of fake instructions to the request."""
+    return " ".join("".join(ch if ch.isprintable() else " " for ch in value).split())[:limit]
+
+
 def request_text(trip: Trip) -> str:
     """The traveller's saved trip as one natural-language request for the Coordinator.
 
     Only structured fields are used. Free-text preference values are length-capped and treated as data by the agents.
     """
-    parts = [f"Plan a trip to {trip.destination_name}"]
+    parts = [f"Plan a trip to {_one_line(trip.destination_name, 120)}"]
     if trip.origin:
-        parts.append(f"from {trip.origin}")
+        parts.append(f"from {_one_line(trip.origin, 120)}")
     parts.append(f"from {trip.start_date.isoformat()} to {trip.end_date.isoformat()}")
     travellers = f"{trip.adults} adult(s)" + (f" and {trip.children} child(ren)" if trip.children else "")
     parts.append(f"for {travellers}")
@@ -63,7 +68,7 @@ def request_text(trip: Trip) -> str:
     text = " ".join(parts) + "."
     prefs = trip.preferences or {}
     raw = prefs.get("interests")
-    interests = [str(i)[:40] for i in raw[:12]] if isinstance(raw, list) else []
+    interests = [_one_line(str(i), 40) for i in raw[:12]] if isinstance(raw, list) else []
     if interests:
         text += f" Interests: {', '.join(interests)}."
     if isinstance(prefs.get("pace"), str):
@@ -102,7 +107,13 @@ class PlanningRunner:
             raise NotFound("Planning run not found.")
         if run.status != "queued":
             return self._stored_outcome(run)                  # a retried job must not run the workflow twice
-        trip = (await self._db.execute(select(Trip).where(Trip.id == run.trip_id))).scalar_one()
+        trip = (await self._db.execute(select(Trip).where(Trip.id == run.trip_id))).scalar_one_or_none()
+        owner = (await self._db.execute(select(User.is_active).where(User.id == trip.user_id))
+                 ).scalar_one_or_none() if trip else None
+        if trip is None or not owner:                      # trip deleted or account disabled while the job waited
+            run.status, run.reason, run.finished_at = "failed", "This trip is no longer available.", datetime.now(UTC)
+            await self._db.commit()
+            return self._stored_outcome(run)
         run.status = "running"
         await self._db.commit()
         return await self._drive(run, self._initial_state(request_text(trip)))

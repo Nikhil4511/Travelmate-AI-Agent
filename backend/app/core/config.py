@@ -82,6 +82,7 @@ class Settings(BaseSettings):
     node_timeout_seconds: int = Field(90, ge=5)
     run_timeout_seconds: int = Field(600, ge=30)
     user_daily_run_limit: int = Field(5, ge=1)
+    user_daily_chat_limit: int = Field(100, ge=1)   # LLM cost cap per user per day (chat)
 
     # LangSmith
     langsmith_tracing: bool = False

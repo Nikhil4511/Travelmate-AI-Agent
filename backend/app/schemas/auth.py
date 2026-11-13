@@ -7,11 +7,13 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.common import StrictRequest
+
 # Schema-level cap is generous on purpose; the real policy (12..128) lives in core.security.
 _PASSWORD = Field(min_length=1, max_length=1024, repr=False)
 
 
-class _Strict(BaseModel):
+class _Strict(StrictRequest):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
 

@@ -10,6 +10,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.common import StrictRequest
+
 MAX_TRIP_DAYS = 90
 MAX_PREFERENCES_BYTES = 8_192
 MAX_PREFERENCES_DEPTH = 4
@@ -24,8 +26,8 @@ def _depth(value: Any, level: int = 0) -> int:
     return level
 
 
-class _Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class _Strict(StrictRequest):
+    pass
 
 
 class TripFields(_Strict):

@@ -111,6 +111,8 @@ async def chat_history(trip_id: uuid.UUID, request: Request, ctx: AuthContext = 
 @router.post("/trips/{trip_id}/chat", response_model=ChatTurn)
 async def chat_send(trip_id: uuid.UUID, body: ChatIn, request: Request, ctx: AuthContext = _ctx,
                     db: AsyncSession = _db) -> ChatTurn:
-    await request.app.state.rate_limiter.check(f"chat:{ctx.user.id}", limit=CHAT_PER_MINUTE, window_seconds=60)
+    limiter, limits = request.app.state.rate_limiter, request.app.state.settings
+    await limiter.check(f"chat:{ctx.user.id}", limit=CHAT_PER_MINUTE, window_seconds=60)
+    await limiter.check(f"chat-day:{ctx.user.id}", limit=limits.user_daily_chat_limit, window_seconds=86_400)
     user_msg, bot_msg = await _chat(request, db).send(ctx.user.id, trip_id, body.message.strip())
     return ChatTurn(user=MessageOut.model_validate(user_msg), assistant=MessageOut.model_validate(bot_msg))

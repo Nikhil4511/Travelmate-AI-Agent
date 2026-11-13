@@ -12,8 +12,11 @@ from utils.templates import macro
 
 
 def html(markup: str) -> None:
-    # `markup` always comes from our own templates (autoescaped), never from raw user text.
-    st.markdown(markup, unsafe_allow_html=True)
+    """Render template output as HTML only.
+
+    `st.html` does not interpret Markdown (so image syntax in plan text stays text) and strips scripts and event
+    handlers (DOMPurify), on top of the templates' own autoescaping."""
+    st.html(markup)
 
 
 def page_title(title: str, sub: str = "") -> None:

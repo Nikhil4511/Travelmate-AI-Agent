@@ -9,6 +9,7 @@ from components.plan_page import load_plan
 from services import plan as P
 from services.api_client import Run
 from services.session import Session
+from utils.sanitize import md_escape
 from utils.templates import macro
 
 POLL_SECONDS = 3
@@ -75,7 +76,7 @@ def real_trip_controls() -> Run | None:
     if run.status == "failed":
         ui.notice("error", "Planning did not finish", run.reason or "Something went wrong.")
         for q in run.questions:
-            st.markdown(f"- {q}")
+            st.markdown(f"- {md_escape(q)}")
         start_button("Try again")
         st.stop()
     return run
@@ -96,18 +97,18 @@ ui.html(macro("agent_board", P.agent_board(plan)))
 
 ui.section_title("Where the data came from")
 for src in P.source_badges(plan):
-    st.markdown(f"**{src['area']}** · {src['provider']} · {src['label']}"
-                + (f" · _{src['attribution']}_" if src["attribution"] else ""))
+    st.markdown(f"**{md_escape(src['area'])}** · {md_escape(src['provider'])} · {md_escape(src['label'])}"
+                + (f" · _{md_escape(src['attribution'])}_" if src["attribution"] else ""))
 
 review = P.section(plan, "review") or {}
 ui.section_title("Review")
-st.markdown(f"Verdict: **{review.get('verdict', 'n/a')}**")
+st.markdown(f"Verdict: **{md_escape(str(review.get('verdict', 'n/a')))}**")
 for issue in review.get("issues", []):
     ui.notice("warn" if issue.get("severity") != "error" else "down", str(issue.get("code")), str(issue.get("message")))
 if plan.get("warnings"):
     with st.expander("All notes and warnings"):
         for w in plan["warnings"]:
-            st.markdown(f"- {w}")
+            st.markdown(f"- {md_escape(str(w))}")
 ui.section_title("Next steps")
 for step in plan.get("next_steps", []):
-    st.markdown(f"- {step}")
+    st.markdown(f"- {md_escape(str(step))}")

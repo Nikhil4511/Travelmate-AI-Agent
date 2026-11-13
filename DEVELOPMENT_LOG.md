@@ -472,6 +472,23 @@ providers yet, so no live weather/places/exchange rates exist). Cross-currency b
 
 ---
 
+## Phase 13: security audit
+
+Full write-up: `docs/SECURITY_AUDIT.md` (6 findings fixed, accepted risks listed).
+
+### Verified (executed here)
+- Backend 760 tests, ruff, mypy, bandit (medium+) clean. Frontend 88 tests (36 new hostile-plan tests). e2e 10/10 again after
+  switching template rendering to `st.html` (screenshots checked). pip-audit: frontend clean; backend one accepted risk (filelock,
+  blocked by litellm's `filelock<4` pin). Secret scan of files and git history: nothing found.
+- Fixes with tests: Markdown/image injection from plan text; NUL/control characters causing 500s; hostile trip text in the model
+  request; daily chat cost cap; worker refuses deleted-trip / disabled-user jobs.
+
+### NOT verified
+- No independent penetration test, no fuzzing, no load test, no Docker image scan (no Docker here), no TLS/CSP at a reverse proxy.
+- Real-browser XSS/CSP behaviour was checked through AppTest and one Playwright run, not a dedicated scanner.
+
+---
+
 ## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
@@ -487,6 +504,7 @@ runs them on their own machine and reports success.
 | 6 | Phase 10 browser flows (Playwright, real PG/Redis/API/Streamlit) | `python e2e/stack.py` (set `E2E_PYTHON` to a Python with Playwright) | 9 PASS lines | **PASSED in sandbox** (9/9). NOT run on your machine yet. |
 | 7 | Phase 11 planning through the real worker with YOUR OpenAI key (Docker or local: API + `arq app.workers.worker.WorkerSettings`, set LLM_ENABLED=true) | create a trip in the UI, press Plan this trip | plan appears; chat answers | **NOT RUN** (sandbox e2e used a fake model server) |
 | 8 | Phase 12 LangSmith live check | `python scripts\live_langsmith_check.py` (key in `.env`) | `RESULT: all live LangSmith checks passed` | **NOT RUN** |
+| 9 | Phase 13 dependency audit on your machine | `pip install pip-audit` then `pip-audit -r backend\requirements.txt` and `-r frontend\requirements.txt` | only the documented filelock finding | **NOT RUN** (sandbox result: see docs/SECURITY_AUDIT.md) |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.
 Only offline/local-process evidence exists today (fake OpenAI-protocol server; real PostgreSQL and Redis processes run

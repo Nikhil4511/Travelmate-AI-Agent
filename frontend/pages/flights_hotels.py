@@ -7,6 +7,7 @@ import streamlit as st
 from components import ui
 from components.plan_page import load_plan
 from services import plan as P
+from utils.sanitize import md_escape
 from utils.templates import macro
 
 plan = load_plan()
@@ -41,4 +42,4 @@ with tab_h:
             ui.html(macro("hotel_row", h))
 for w in plan.get("warnings", []):
     if "booking" in w.lower() or "rating" in w.lower():
-        st.caption(w)
+        st.caption(md_escape(str(w)))

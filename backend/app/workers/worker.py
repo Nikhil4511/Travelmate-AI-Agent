@@ -88,7 +88,7 @@ class WorkerSettings:
     functions = [ping_job, run_planning, resume_planning]
     on_startup = startup
     on_shutdown = shutdown
-    redis_settings = RedisSettings.from_dsn(os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
+    redis_settings = RedisSettings.from_dsn(os.environ.get("REDIS_URL") or Settings().redis_url)
     max_jobs = 4
     max_tries = 1                # never retry a planning job (see module docstring)
     health_check_interval = 30  # lets `arq --check` (container healthcheck) see a fresh heartbeat

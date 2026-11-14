@@ -22,6 +22,7 @@ COPY utils ./utils
 COPY templates ./templates
 COPY static ./static
 COPY pages ./pages
+COPY sample_data ./sample_data
 
 USER app
 EXPOSE 8501

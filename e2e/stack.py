@@ -63,9 +63,21 @@ def main() -> int:
                     cwd=ROOT / "frontend", env=fenv))
                 wait_for_port(ui_port)
                 time.sleep(2)
+                ui_url = f"http://127.0.0.1:{ui_port}"
+                caddy_bin = os.environ.get("CADDY_BIN")
+                if caddy_bin:      # PROXY mode: browse through the production Caddyfile (TLS, headers, CSP)
+                    proxy_port = free_port()
+                    cenv = {**os.environ, "DOMAIN": f"localhost:{proxy_port}", "UPSTREAM": f"127.0.0.1:{ui_port}",
+                            "ACME_EMAIL": "ops@example.com"}
+                    procs.append(subprocess.Popen(
+                        [caddy_bin, "run", "--config", str(ROOT / "deploy" / "Caddyfile"), "--adapter", "caddyfile"],
+                        env=cenv, cwd=ROOT / "e2e"))
+                    wait_for_port(proxy_port)
+                    time.sleep(2)
+                    ui_url = f"https://localhost:{proxy_port}"
                 flows = subprocess.run(
                     [os.environ.get("E2E_PYTHON", "python3"), str(ROOT / "e2e" / "flows.py")],
-                    env={**os.environ, "UI_URL": f"http://127.0.0.1:{ui_port}", "SHOTS": str(shots)}, check=False)
+                    env={**os.environ, "UI_URL": ui_url, "SHOTS": str(shots), "CSP_CHECK": "1" if caddy_bin else ""}, check=False)
                 return flows.returncode
         finally:
             stop_all()

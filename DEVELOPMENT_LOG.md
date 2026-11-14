@@ -489,6 +489,15 @@ Full write-up: `docs/SECURITY_AUDIT.md` (6 findings fixed, accepted risks listed
 
 ---
 
+## Phase 14: deployment
+
+Added `docker-compose.prod.yml` (only Caddy published; private network; migrate one-shot; read-only roots, cap_drop ALL, no-new-privileges, log rotation, resource limits),
+`deploy/Caddyfile` (TLS, HSTS, CSP, WebSocket, no Server header), `.env.production.example` + `scripts/generate_env.py --production`,
+`scripts/backup_db.sh` / `restore_db.sh`, `.github/workflows/ci.yml` (backend, frontend, audit, docker, e2e) + dependabot, `docs/DEPLOYMENT.md`.
+Fixed: frontend image did not contain `sample_data/` (preview mode would have broken).
+Executed in sandbox: both compose files validate; prod env passes `validate_settings`; e2e 11/11 through a real Caddy with the production Caddyfile and zero CSP violations (a CSP mutation made it fail, as intended).
+NOT RUN: image builds, the full prod stack, Let's Encrypt, the CI workflow on GitHub, backup/restore scripts against a live DB.
+
 ## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
@@ -505,6 +514,8 @@ runs them on their own machine and reports success.
 | 7 | Phase 11 planning through the real worker with YOUR OpenAI key (Docker or local: API + `arq app.workers.worker.WorkerSettings`, set LLM_ENABLED=true) | create a trip in the UI, press Plan this trip | plan appears; chat answers | **NOT RUN** (sandbox e2e used a fake model server) |
 | 8 | Phase 12 LangSmith live check | `python scripts\live_langsmith_check.py` (key in `.env`) | `RESULT: all live LangSmith checks passed` | **NOT RUN** |
 | 9 | Phase 13 dependency audit on your machine | `pip install pip-audit` then `pip-audit -r backend\requirements.txt` and `-r frontend\requirements.txt` | only the documented filelock finding | **NOT RUN** (sandbox result: see docs/SECURITY_AUDIT.md) |
+| 10 | Phase 14 prod stack with Docker (build, migrate, TLS, backup/restore) | see docs/DEPLOYMENT.md | all services healthy, site loads over HTTPS | **NOT RUN** |
+| 11 | Phase 14 CI workflow on GitHub | push the repo, open the Actions tab | all jobs green | **NOT RUN** |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.
 Only offline/local-process evidence exists today (fake OpenAI-protocol server; real PostgreSQL and Redis processes run

@@ -1,8 +1,9 @@
 """Create .env from .env.example with freshly generated secrets.
 
-Usage:  python scripts/generate_env.py [--force]
+Usage:  python scripts/generate_env.py [--production] [--force]
 
-Refuses to overwrite an existing .env unless --force is given. The file is created
+--production writes .env.production from .env.production.example (used by docker-compose.prod.yml).
+Refuses to overwrite an existing file unless --force is given. The file is created
 with owner-only permissions (0600). Secrets are never printed.
 """
 
@@ -33,11 +34,13 @@ def build_env(template: str) -> str:
 
 
 def main() -> int:
-    target = ROOT / ".env"
+    production = "--production" in sys.argv
+    target = ROOT / (".env.production" if production else ".env")
     if target.exists() and "--force" not in sys.argv:
-        print(".env already exists; use --force to overwrite.", file=sys.stderr)
+        print(f"{target.name} already exists; use --force to overwrite.", file=sys.stderr)
         return 1
-    content = build_env((ROOT / ".env.example").read_text(encoding="utf-8"))
+    template = ROOT / (".env.production.example" if production else ".env.example")
+    content = build_env(template.read_text(encoding="utf-8"))
     fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(content)

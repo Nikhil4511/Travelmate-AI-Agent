@@ -66,4 +66,4 @@
 ## Phases 10 to 14
 - [ ] (LLM gateway done in Phase 4; individual agents done in Phase 5)
 - [x] Premium frontend (14 pages) - Phase 10; real-trip plan pages wait for the Phase 11 API (sample plan only)
-- [x] Integration  - [x] LangSmith (live check NOT RUN)  - [x] Security audit (self-audit, see docs/SECURITY_AUDIT.md)  - [ ] Deployment
+- [x] Integration  - [x] LangSmith (live check NOT RUN)  - [x] Security audit (self-audit, see docs/SECURITY_AUDIT.md)  - [x] Deployment (compose/Caddy/CI written; Docker build + CI run + real TLS NOT RUN)

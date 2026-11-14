@@ -12,3 +12,5 @@ htmlcov/
 pgdata/
 *.log
 .DS_Store
+
+.env.production

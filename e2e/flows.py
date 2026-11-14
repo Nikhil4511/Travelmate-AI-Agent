@@ -13,6 +13,13 @@ SHOTS = os.environ["SHOTS"]
 EMAIL = f"e2e-{uuid.uuid4().hex[:8]}@example.com"
 PASSWORD = "Correct-Horse-Battery-9"
 results: list[tuple[str, bool, str]] = []
+violations: list[str] = []
+
+
+def watch(page: Page) -> Page:
+    """Collect Content-Security-Policy violations (only meaningful when browsing through the production proxy)."""
+    page.on("console", lambda m: violations.append(m.text[:200]) if "Content Security Policy" in m.text else None)
+    return page
 
 
 def flow(name):  # type: ignore[no-untyped-def]
@@ -158,8 +165,9 @@ def bad_login(page: Page) -> None:
 
 @flow("mobile layout has no horizontal scroll")
 def mobile(browser) -> None:  # type: ignore[no-untyped-def]
-    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True)
-    page = ctx.new_page()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True,
+                              ignore_https_errors=True)
+    page = watch(ctx.new_page())
     page.goto(UI)
     ready(page)
     shot(page, "mobile-landing")
@@ -173,8 +181,8 @@ def mobile(browser) -> None:  # type: ignore[no-untyped-def]
 
 @flow("dark mode renders")
 def dark(browser) -> None:  # type: ignore[no-untyped-def]
-    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, color_scheme="dark")
-    page = ctx.new_page()
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, color_scheme="dark", ignore_https_errors=True)
+    page = watch(ctx.new_page())
     page.goto(UI)
     ready(page)
     shot(page, "dark-landing")
@@ -184,14 +192,18 @@ def dark(browser) -> None:  # type: ignore[no-untyped-def]
 def main() -> int:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=1)
-        page = ctx.new_page()
+        ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=1,
+                                  ignore_https_errors=True)
+        page = watch(ctx.new_page())
         for fn in (landing, sample_pages, register, create_trip, plan, saved, logout, bad_login):
             fn(page)
         ctx.close()
         mobile(browser)
         dark(browser)
         browser.close()
+    if os.environ.get("CSP_CHECK"):
+        results.append(("no Content-Security-Policy violations through the production proxy", not violations,
+                        "; ".join(sorted(set(violations)))[:600]))
     for name, ok, detail in results:
         print(("PASS " if ok else "FAIL ") + name + (f" :: {detail}" if detail else ""))
     return 0 if all(ok for _, ok, _ in results) else 1

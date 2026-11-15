@@ -1,9 +1,9 @@
 """Select provider implementations from settings.
 
 A provider that is configured but not implemented raises ConfigError. It must never fall back silently to demo data,
-because that could present sample data where live was expected. Flights and hotels stay DEMO until real API credentials
-exist: to add one, implement `FlightProvider` / `HotelProvider` and add it to the two `get_*` functions below;
-nothing else changes.
+because that could present sample data where live was expected. Flights and hotels stay DEMO until a real provider
+(SerpApi) is configured: to add another, implement `FlightProvider` / `HotelProvider` and add it to the two `get_*`
+functions below; nothing else changes.
 """
 
 from __future__ import annotations
@@ -21,26 +21,34 @@ from app.services.discovery.osm import DEFAULT_ENDPOINTS, OpenStreetMapDiscovery
 from app.services.external import ExternalApiClient
 from app.services.flights.base import FlightProvider
 from app.services.flights.demo import DemoFlightProvider
+from app.services.flights.serpapi import SerpApiFlightProvider
 from app.services.geocoding.base import Geocoder
 from app.services.geocoding.chain import ChainedGeocoder
 from app.services.geocoding.nominatim import NominatimGeocoder
 from app.services.geocoding.open_meteo import OpenMeteoGeocoder
 from app.services.hotels.base import HotelProvider
 from app.services.hotels.demo import DemoHotelProvider
+from app.services.hotels.serpapi import SerpApiHotelProvider
 from app.services.weather.base import WeatherProvider
 from app.services.weather.demo import DemoWeatherProvider
 from app.services.weather.open_meteo import OpenMeteoWeatherProvider
 
 
-def get_flight_provider(settings: Settings) -> FlightProvider:
+def get_flight_provider(settings: Settings, client: ExternalApiClient | None = None,
+                        cache: JsonCache | None = None) -> FlightProvider:
     if settings.flights_provider == "demo":
         return DemoFlightProvider()
+    if settings.flights_provider == "serpapi" and client is not None and cache is not None:
+        return SerpApiFlightProvider(client, cache, settings.serpapi_api_key)
     raise ConfigError(f"FLIGHTS_PROVIDER={settings.flights_provider!r} is not implemented yet (needs API credentials)")
 
 
-def get_hotel_provider(settings: Settings) -> HotelProvider:
+def get_hotel_provider(settings: Settings, client: ExternalApiClient | None = None,
+                       cache: JsonCache | None = None) -> HotelProvider:
     if settings.hotels_provider == "demo":
         return DemoHotelProvider()
+    if settings.hotels_provider == "serpapi" and client is not None and cache is not None:
+        return SerpApiHotelProvider(client, cache, settings.serpapi_api_key)
     raise ConfigError(f"HOTELS_PROVIDER={settings.hotels_provider!r} is not implemented yet (needs API credentials)")
 
 
@@ -103,5 +111,8 @@ def build_data_providers(settings: Settings, cache: JsonCache) -> DataProviders:
     else:
         raise ConfigError(f"CURRENCY_PROVIDER={settings.currency_provider!r} is not implemented")
 
-    return DataProviders(flights=get_flight_provider(settings), hotels=get_hotel_provider(settings), weather=weather,
+    travel_client = client("serpapi", retries=1) if "serpapi" in (settings.flights_provider,
+                                                                  settings.hotels_provider) else None
+    return DataProviders(flights=get_flight_provider(settings, travel_client, cache),
+                         hotels=get_hotel_provider(settings, travel_client, cache), weather=weather,
                          discovery=discovery, geocoder=geocoder, converter=converter, _clients=clients)

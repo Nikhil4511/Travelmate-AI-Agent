@@ -498,6 +498,17 @@ Fixed: frontend image did not contain `sample_data/` (preview mode would have br
 Executed in sandbox: both compose files validate; prod env passes `validate_settings`; e2e 11/11 through a real Caddy with the production Caddyfile and zero CSP violations (a CSP mutation made it fail, as intended).
 NOT RUN: image builds, the full prod stack, Let's Encrypt, the CI workflow on GitHub, backup/restore scripts against a live DB.
 
+## Phase 15: real flight and hotel prices (SerpApi / Google Flights and Hotels) + demo checkout
+
+Amadeus Self-Service closed on 17 July 2026, so the planned Amadeus provider is not available to new developers.
+Added `FLIGHTS_PROVIDER=serpapi` and `HOTELS_PROVIDER=serpapi` (key: `SERPAPI_API_KEY`, free tier 250 searches/month).
+- `app/services/flights/serpapi.py`, `hotels/serpapi.py`, `serpapi.py` (shared), `flights/airports.py` (curated city -> IATA table, a 3-letter code is used as typed, an unknown city fails clearly and is never guessed).
+- Results are LIVE, or CACHED_LIVE with the original time (flights 6 h, hotels 12 h) to protect the quota. A provider failure raises a typed error; it never falls back to demo data. Hotel ratings are converted from Google's 5-point scale to the plan's 10-point scale. Hotel links are the provider's own; flights have no link (a link costs another paid search).
+- Round trips: Google Flights shows the round-trip fare next to the outbound flight (the note says so).
+- Frontend: new "Book" page. Demo checkout (clearly labelled, no card data) and a disabled "Real payment (not available)" option.
+- Executed in sandbox: 771 backend tests, ruff, mypy, bandit; 91 frontend tests. The response parsing is tested against payloads built from SerpApi's DOCUMENTED shape, not from a real response.
+- NOT RUN: any live SerpApi call (no key here, host blocked). Whether Delhi/India searches return good data is unverified.
+
 ## LOCAL VERIFICATION STATUS (row 1 PASSED by owner; row 2 Docker Compose and row 3 live agents check NOT RUN)
 
 Phase 2 is committed with these two checks still open. They must not be treated as passed until the project owner
@@ -516,6 +527,7 @@ runs them on their own machine and reports success.
 | 9 | Phase 13 dependency audit on your machine | `pip install pip-audit` then `pip-audit -r backend\requirements.txt` and `-r frontend\requirements.txt` | only the documented filelock finding | **NOT RUN** (sandbox result: see docs/SECURITY_AUDIT.md) |
 | 10 | Phase 14 prod stack with Docker (build, migrate, TLS, backup/restore) | see docs/DEPLOYMENT.md | all services healthy, site loads over HTTPS | **NOT RUN** |
 | 11 | Phase 14 CI workflow on GitHub | push the repo, open the Actions tab | all jobs green | **NOT RUN** |
+| 12 | Phase 15 live flight/hotel prices with YOUR SerpApi key | set FLIGHTS_PROVIDER=serpapi, HOTELS_PROVIDER=serpapi, SERPAPI_API_KEY in backend\\.env, then `python scripts\\live_serpapi_check.py` | two `OK` lines (flights, hotels) | **NOT RUN** |
 
 If #1 fails with an ADK/LiteLLM error, build `adk_service/` (see its README). If #2 fails, send the exact error output.
 Only offline/local-process evidence exists today (fake OpenAI-protocol server; real PostgreSQL and Redis processes run

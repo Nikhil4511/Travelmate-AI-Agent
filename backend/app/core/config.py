@@ -93,11 +93,12 @@ class Settings(BaseSettings):
     trace_redaction_enabled: bool = True  # True: traces show structure, tokens and errors but not user/model text
 
     # Providers (credentials needed only for the provider selected)
-    flights_provider: Literal["demo", "amadeus"] = "demo"
-    hotels_provider: Literal["demo", "amadeus"] = "demo"
+    flights_provider: Literal["demo", "serpapi", "amadeus"] = "demo"
+    hotels_provider: Literal["demo", "serpapi", "amadeus"] = "demo"
     weather_provider: Literal["demo", "open_meteo", "openweather"] = "open_meteo"
     discovery_provider: Literal["demo", "osm"] = "osm"
     currency_provider: Literal["frankfurter", "none", "exchangerate_api"] = "frankfurter"   # none = same-currency only
+    serpapi_api_key: SecretStr = SecretStr("")   # real flight/hotel prices (Google Flights/Hotels via SerpApi)
     amadeus_client_id: str = ""
     amadeus_client_secret: SecretStr = SecretStr("")
     weather_api_key: SecretStr = SecretStr("")
@@ -167,6 +168,8 @@ class Settings(BaseSettings):
                 found.append("LANGSMITH_ENDPOINT must use https in production")
             if self.is_production and not self.trace_redaction_enabled:
                 found.append("TRACE_REDACTION_ENABLED=false is not allowed in production (traces would hold user text)")
+        if "serpapi" in (self.flights_provider, self.hotels_provider):
+            need("serpapi_api_key", self.serpapi_api_key, "a SerpApi provider is enabled")
         if "amadeus" in (self.flights_provider, self.hotels_provider):
             need("amadeus_client_id", self.amadeus_client_id, "an Amadeus provider is enabled")
             need("amadeus_client_secret", self.amadeus_client_secret, "an Amadeus provider is enabled")

@@ -6,7 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parent.parent
-PLAN_PAGES = ["workspace", "explorer", "flights_hotels", "itinerary", "trip_map", "budget", "chat"]
+PLAN_PAGES = ["workspace", "explorer", "flights_hotels", "checkout", "itinerary", "trip_map", "budget", "chat"]
 
 
 def run(path: str, *, preview: bool = False) -> AppTest:
@@ -61,3 +61,18 @@ def test_chat_input_is_disabled() -> None:
 def test_member_pages_stop_quietly_when_signed_out(page: str) -> None:
     at = run(f"pages/{page}.py")
     assert not at.exception
+
+
+def test_checkout_is_demo_only_and_real_payment_disabled() -> None:
+    at = run("pages/checkout.py", preview=True)
+    assert not at.exception
+    def page_html() -> str:
+        return "\n".join(str(e.value) for e in at.get("html"))
+
+    assert "Booking is not live yet" in page_html()
+    real = [b for b in at.button if "not available" in str(b.label)]
+    assert real and all(b.disabled for b in real)
+    next(b for b in at.button if b.label == "Run demo checkout").click().run()
+    out = page_html()
+    assert "not a real booking" in out and "DEMO-" in out
+    assert not at.text_input   # never asks for card numbers or credentials

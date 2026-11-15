@@ -12,6 +12,7 @@ st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide"
 PLAN_PAGES = [
     ("pages/workspace.py", "Planning", "planning"), ("pages/explorer.py", "Explore", "explore"),
     ("pages/flights_hotels.py", "Flights & hotels", "flights-hotels"),
+    ("pages/checkout.py", "Book", "book"),
     ("pages/itinerary.py", "Itinerary", "itinerary"), ("pages/trip_map.py", "Map", "map"),
     ("pages/budget.py", "Budget", "budget"), ("pages/chat.py", "Assistant", "assistant"),
 ]

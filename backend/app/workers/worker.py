@@ -10,7 +10,9 @@ PostgreSQL checkpoint, not from job retries.
 
 from __future__ import annotations
 
+import asyncio
 import os
+import sys
 import uuid
 from contextlib import AsyncExitStack
 from typing import Any
@@ -28,6 +30,11 @@ from app.observability import configure_tracing, get_tracing
 from app.services.cache import RedisCache
 from app.services.graph_factory import build_graph_deps
 from app.services.planning import PlanningRunner
+
+if sys.platform == "win32":
+    # psycopg (the PostgreSQL checkpointer) cannot run on Windows' default ProactorEventLoop. ARQ imports this module
+    # BEFORE it creates its loop, so selecting the selector policy here is enough. Linux/Docker are unaffected.
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 log = structlog.get_logger("worker")
 GENERIC_FAILURE = "Planning failed unexpectedly. Please try again."

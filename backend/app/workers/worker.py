@@ -58,7 +58,9 @@ async def startup(ctx: dict[str, Any]) -> None:
 
 async def shutdown(ctx: dict[str, Any]) -> None:
     await get_tracing().flush()
-    await ctx["stack"].aclose()
+    stack = ctx.get("stack")      # missing when startup failed (e.g. invalid configuration): nothing to close
+    if stack is not None:
+        await stack.aclose()
 
 
 async def _run(ctx: dict[str, Any], run_id: str, action: str, answer: str = "") -> None:

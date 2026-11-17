@@ -81,6 +81,10 @@ class ExternalApiClient:
     async def post_json(self, url: str, *, data: Mapping[str, str]) -> Any:
         return await self._request("POST", url, data=data)
 
+    async def post_body(self, url: str, *, json: Mapping[str, Any], headers: Mapping[str, str] | None = None) -> Any:
+        """POST a JSON body with extra headers (for APIs that take a bearer token, e.g. Tavily)."""
+        return await self._request("POST", url, json_body=json, headers=headers)
+
     async def _throttle(self) -> None:
         if self._min_interval <= 0:
             return
@@ -91,7 +95,8 @@ class ExternalApiClient:
             self._last_call = self._clock()
 
     async def _request(self, method: str, url: str, *, params: Mapping[str, Any] | None = None,
-                       data: Mapping[str, str] | None = None) -> Any:
+                       data: Mapping[str, str] | None = None, json_body: Mapping[str, Any] | None = None,
+                       headers: Mapping[str, str] | None = None) -> Any:
         host = urlsplit(url).netloc
         last: ProviderError | None = None
         for attempt in range(self._retries + 1):
@@ -100,7 +105,7 @@ class ExternalApiClient:
             try:
                 async with self._gate:
                     await self._throttle()
-                    return await self._once(method, url, params, data, host)
+                    return await self._once(method, url, params, data, host, json_body, headers)
             except (ProviderTimeout, ProviderRateLimited, TransientProviderError) as exc:
                 last = exc
         final = last or ProviderError()
@@ -115,9 +120,11 @@ class ExternalApiClient:
         return float(self._backoff * 2 ** (attempt - 1))
 
     async def _once(self, method: str, url: str, params: Mapping[str, Any] | None,
-                    data: Mapping[str, str] | None, host: str) -> Any:
+                    data: Mapping[str, str] | None, host: str, json_body: Mapping[str, Any] | None = None,
+                    headers: Mapping[str, str] | None = None) -> Any:
         try:
-            async with self._client.stream(method, url, params=params, data=data) as response:
+            async with self._client.stream(method, url, params=params, data=data, json=json_body,
+                                           headers=headers) as response:
                 status = response.status_code
                 if status == 429:
                     raise ProviderRateLimited(details={"retry_after_seconds": _retry_after(response)})

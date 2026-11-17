@@ -98,6 +98,8 @@ class Settings(BaseSettings):
     weather_provider: Literal["demo", "open_meteo", "openweather"] = "open_meteo"
     discovery_provider: Literal["demo", "osm"] = "osm"
     currency_provider: Literal["frankfurter", "none", "exchangerate_api"] = "frankfurter"   # none = same-currency only
+    web_search_provider: Literal["none", "auto", "duckduckgo", "tavily"] = "auto"   # auto: Tavily if keyed, else DDG
+    tavily_api_key: SecretStr = SecretStr("")
     serpapi_api_key: SecretStr = SecretStr("")   # real flight/hotel prices (Google Flights/Hotels via SerpApi)
     amadeus_client_id: str = ""
     amadeus_client_secret: SecretStr = SecretStr("")
@@ -168,6 +170,8 @@ class Settings(BaseSettings):
                 found.append("LANGSMITH_ENDPOINT must use https in production")
             if self.is_production and not self.trace_redaction_enabled:
                 found.append("TRACE_REDACTION_ENABLED=false is not allowed in production (traces would hold user text)")
+        if self.web_search_provider == "tavily":
+            need("tavily_api_key", self.tavily_api_key, "WEB_SEARCH_PROVIDER=tavily")
         if "serpapi" in (self.flights_provider, self.hotels_provider):
             need("serpapi_api_key", self.serpapi_api_key, "a SerpApi provider is enabled")
         if "amadeus" in (self.flights_provider, self.hotels_provider):

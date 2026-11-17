@@ -216,3 +216,47 @@ def agent_board(plan: Plan) -> list[dict[str, str]]:
         tile("Itinerary", bool(section(plan, "itinerary")), None, "Day by day"),
         tile("Reviewer", bool(review), None, f"Verdict: {(review or {}).get('verdict', 'n/a')}"),
     ]
+
+
+# ------------------------------------------------------------------ review verdict, in plain words
+VERDICT_TEXT = {
+    "approve": ("Approved", "The plan passed every check."),
+    "revise": ("Needs changes", "Some checks failed, and the planner can fix them with another pass."),
+    "blocked": ("Blocked", "The plan cannot be finished yet because something it needs is missing. Another AI pass "
+                           "cannot fix this; the cause and the fix are listed below."),
+}
+ISSUE_HELP = {
+    "NO_ITINERARY": ("There is no day-by-day plan.",
+                     "The AI step that writes the itinerary failed. Check the worker window for the error "
+                     "(usually the OpenAI key, model names or credit), then press Plan again."),
+    "MISSING_INFO": ("A part the plan needs is missing.",
+                     "Open the notes below to see which one (flights, hotels, weather, places), fix that source "
+                     "and plan again."),
+    "BUDGET_INCONSISTENT": ("The cost lines do not add up to the total.",
+                            "This is a calculation fault, not your input. Plan again and report it if it repeats."),
+    "OVER_BUDGET": ("The estimated total is higher than your budget.",
+                    "Pick cheaper flights or a cheaper hotel, shorten the trip, or raise the budget."),
+    "WEATHER_CONFLICT": ("Outdoor activities fall on a day with poor weather.", "Plan again, or swap those days."),
+    "DEMO_DATA": ("Some data is sample data, not live.",
+                  "Turn on the real providers (SerpApi keys for flights and hotels) and plan again."),
+    "STALE_DATA": ("Prices are more than 24 hours old.", "Plan again to fetch fresh prices."),
+    "NOT_A_FORECAST": ("Weather shows climate averages, not a forecast.",
+                       "Forecasts only exist for dates within about two weeks."),
+}
+
+
+def review_summary(review: dict[str, Any] | None) -> dict[str, Any]:
+    """Turn the Critic's report into a headline, an explanation and per-issue 'what it means / what to do'."""
+    review = review or {}
+    verdict = str(review.get("verdict") or "n/a")
+    headline, explanation = VERDICT_TEXT.get(verdict, ("Not reviewed", "This plan has no review result."))
+    items = []
+    for issue in review.get("issues") or []:
+        code = str(issue.get("code") or "")
+        meaning, fix = ISSUE_HELP.get(code, (str(issue.get("message") or code), ""))
+        items.append({"severity": str(issue.get("severity") or "info"), "code": code, "meaning": meaning,
+                      "detail": str(issue.get("message") or ""), "fix": fix})
+    order = {"error": 0, "warning": 1}
+    items.sort(key=lambda i: order.get(i["severity"], 2))
+    return {"verdict": verdict, "headline": headline, "explanation": explanation, "items": items,
+            "checks": [str(c) for c in review.get("checks_run") or []]}

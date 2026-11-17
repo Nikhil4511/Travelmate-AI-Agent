@@ -101,10 +101,15 @@ for src in P.source_badges(plan):
                 + (f" · _{md_escape(src['attribution'])}_" if src["attribution"] else ""))
 
 review = P.section(plan, "review") or {}
-ui.section_title("Review")
-st.markdown(f"Verdict: **{md_escape(str(review.get('verdict', 'n/a')))}**")
-for issue in review.get("issues", []):
-    ui.notice("warn" if issue.get("severity") != "error" else "down", str(issue.get("code")), str(issue.get("message")))
+summary = P.review_summary(review)
+ui.section_title("Review verdict")
+ui.notice({"approve": "ok", "revise": "warn", "blocked": "error"}.get(summary["verdict"], "info"),
+          summary["headline"], summary["explanation"])
+for item in summary["items"]:
+    ui.notice("error" if item["severity"] == "error" else "warn", item["meaning"],
+              (item["detail"] + (" What to do: " + item["fix"] if item["fix"] else "")).strip())
+if summary["checks"]:
+    st.caption("Checks run: " + ", ".join(md_escape(c) for c in summary["checks"]))
 if plan.get("warnings"):
     with st.expander("All notes and warnings"):
         for w in plan["warnings"]:

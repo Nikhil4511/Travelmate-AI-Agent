@@ -19,8 +19,16 @@ days = P.itinerary_days(plan)
 located = [(d, [a["place"] for a in d["activities"] if a.get("place")]) for d in days]
 points = [p for _, ps in located for p in ps]
 if not points:
-    ui.notice("info", "Nothing to map", "No itinerary stops with known locations.")
-    st.stop()
+    # No itinerary (for example the AI step failed): still show the real places that were found, so the map is useful.
+    found = [p for p in (P.section(plan, "places") or {}).get("places", [])
+             if isinstance(p, dict) and p.get("latitude") is not None and p.get("longitude") is not None]
+    if not found:
+        ui.notice("info", "Nothing to map", "This plan has no places with known locations.")
+        st.stop()
+    ui.notice("info", "Showing discovered places", "There is no day-by-day plan yet, so the map shows the places "
+                                                   "found near your destination instead of daily routes.")
+    located = [({"number": 1}, found)]
+    points = found
 
 choice = st.selectbox("Day", ["All days"] + [f"Day {d['number']}" for d, _ in located])
 colours = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#be185d"]

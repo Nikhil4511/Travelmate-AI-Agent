@@ -32,6 +32,9 @@ from app.services.hotels.serpapi import SerpApiHotelProvider
 from app.services.weather.base import WeatherProvider
 from app.services.weather.demo import DemoWeatherProvider
 from app.services.weather.open_meteo import OpenMeteoWeatherProvider
+from app.services.websearch.base import FallbackWebSearch, WebSearchProvider
+from app.services.websearch.duckduckgo import DuckDuckGoWebSearch
+from app.services.websearch.tavily import TavilyWebSearch
 
 
 def get_flight_provider(settings: Settings, client: ExternalApiClient | None = None,
@@ -62,11 +65,26 @@ class DataProviders:
     discovery: DiscoveryProvider
     geocoder: Geocoder | None = None
     converter: CurrencyConverter = field(default_factory=IdentityConverter)
+    web_search: WebSearchProvider | None = None
     _clients: list[ExternalApiClient] = field(default_factory=list)
 
     async def aclose(self) -> None:
         for client in self._clients:
             await client.aclose()
+
+
+def build_web_search(settings: Settings, cache: JsonCache,
+                     tavily_client: ExternalApiClient) -> WebSearchProvider | None:
+    """none -> no web research. auto -> Tavily first (if a key exists) with DuckDuckGo as the free fallback."""
+    mode = settings.web_search_provider
+    if mode == "none":
+        return None
+    ddg = DuckDuckGoWebSearch(cache)
+    has_key = bool(settings.tavily_api_key.get_secret_value())
+    if mode == "duckduckgo" or (mode == "auto" and not has_key):
+        return ddg
+    tavily = TavilyWebSearch(tavily_client, cache, settings.tavily_api_key)
+    return tavily if mode == "tavily" else FallbackWebSearch([tavily, ddg])
 
 
 def build_data_providers(settings: Settings, cache: JsonCache) -> DataProviders:
@@ -111,8 +129,10 @@ def build_data_providers(settings: Settings, cache: JsonCache) -> DataProviders:
     else:
         raise ConfigError(f"CURRENCY_PROVIDER={settings.currency_provider!r} is not implemented")
 
+    web_search = build_web_search(settings, cache, client("tavily", retries=1))
     travel_client = client("serpapi", retries=1) if "serpapi" in (settings.flights_provider,
                                                                   settings.hotels_provider) else None
     return DataProviders(flights=get_flight_provider(settings, travel_client, cache),
                          hotels=get_hotel_provider(settings, travel_client, cache), weather=weather,
-                         discovery=discovery, geocoder=geocoder, converter=converter, _clients=clients)
+                         discovery=discovery, geocoder=geocoder, converter=converter, web_search=web_search,
+                         _clients=clients)

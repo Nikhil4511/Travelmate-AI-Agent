@@ -41,3 +41,16 @@ def test_agent_board_marks_missing_sections() -> None:
 
 def test_weather_labels_climate_as_not_forecast() -> None:
     assert any("not a forecast" in d["kind"] for d in P.weather_days(PLAN))
+
+
+def test_review_summary_explains_blocked_in_plain_words():
+    review = {"verdict": "blocked", "checks_run": ["itinerary_present"], "issues": [
+        {"severity": "warning", "code": "DEMO_DATA", "message": "flights are sample data"},
+        {"severity": "error", "code": "NO_ITINERARY", "message": "no itinerary was produced"},
+        {"severity": "error", "code": "SOMETHING_NEW", "message": "odd thing"}]}
+    out = P.review_summary(review)
+    assert out["headline"] == "Blocked" and "cannot be finished" in out["explanation"]
+    assert [i["code"] for i in out["items"]] == ["NO_ITINERARY", "SOMETHING_NEW", "DEMO_DATA"]   # errors first
+    assert "worker" in out["items"][0]["fix"] and out["items"][1]["meaning"] == "odd thing"
+    assert P.review_summary(None)["headline"] == "Not reviewed"
+    assert P.review_summary({"verdict": "approve", "issues": []})["headline"] == "Approved"

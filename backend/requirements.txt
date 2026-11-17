@@ -465,3 +465,4 @@ zipp==4.1.2
     # via importlib-metadata
 zstandard==0.25.0
     # via langsmith
+ddgs==9.16.1

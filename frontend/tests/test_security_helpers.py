@@ -39,3 +39,11 @@ def test_templates_escape_dynamic_values() -> None:
 def test_templates_fail_loudly_on_missing_variable() -> None:
     with pytest.raises(UndefinedError):
         render("header.html", brand="x")
+
+
+def test_md_link_cannot_be_broken_out_of():
+    from utils.sanitize import md_link
+
+    out = md_link("a]b", "https://x.example/p)[evil](javascript:alert(1)")
+    assert out.count("](") == 1 and "javascript:" not in out.split("](")[0]
+    assert md_link("t", "javascript:alert(1)") == "t"

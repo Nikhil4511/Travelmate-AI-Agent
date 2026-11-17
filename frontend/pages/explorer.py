@@ -9,7 +9,7 @@ from components.plan_page import load_plan
 from services import plan as P
 from services.session import Session
 from utils.presentation import badge_for
-from utils.sanitize import md_escape
+from utils.sanitize import md_escape, md_link
 from utils.templates import macro
 
 plan = load_plan()
@@ -27,6 +27,17 @@ if dest:
     cols[1].html(macro("list_card", "Hidden gems", dest.get("hidden_gems", [])))
     cols[0].html(macro("list_card", "Best seasons", dest.get("best_seasons", [])))
     cols[1].html(macro("list_card", "Cultural notes", dest.get("cultural_notes", [])))
+
+_names = [str(dest.get("destination") or "")] + [str(a) for a in (dest.get("attractions") or [])[:5]]
+if not Session().preview and _names[0]:
+    pictures = shell.call(lambda c: c.place_images(_names), quiet=True) or []
+    if pictures:
+        ui.section_title("Pictures")
+        cols = st.columns(min(3, len(pictures)))
+        for i, pic in enumerate(pictures):
+            with cols[i % len(cols)]:
+                st.image(pic.image_url, caption=pic.name, width="stretch")
+                st.caption(f"{md_link('Wikipedia', pic.page_url)}: author and licence on the page")
 
 ui.section_title("Weather")
 days = P.weather_days(plan)
@@ -63,9 +74,8 @@ elif place and st.button("Find local tips", key="local_tips"):
         for topic in result.topics:
             st.markdown(f"**{md_escape(topic.topic)}**")
             for hit in topic.hits:
-                link = hit.url.replace("(", "%28").replace(")", "%29").replace(" ", "%20")
                 host = hit.url.split("/")[2] if hit.url.count("/") >= 2 else hit.url
-                st.markdown(f"- [{md_escape(hit.title)}]({link}) · {md_escape(host)} · "
+                st.markdown(f"- {md_link(hit.title, hit.url)} · {md_escape(host)} · "
                             f"_via {md_escape(hit.provider)}_")
                 if hit.snippet:
                     st.caption(md_escape(hit.snippet[:240]))

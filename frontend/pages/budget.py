@@ -9,7 +9,7 @@ from components import ui
 from components.plan_page import load_plan
 from services import plan as P
 from utils.presentation import price_display, to_decimal
-from utils.sanitize import md_escape
+from utils.sanitize import md_escape, md_link
 
 plan = load_plan()
 if plan is None:
@@ -44,5 +44,9 @@ if real:
 for ln in lines:
     st.markdown(f"**{md_escape(str(ln['label']))}** · {ln['display'].text} · _{ln['display'].badge.label}_  \n"
                 f"{md_escape(str(ln.get('basis', '')))}")
+    links = [u for u in ln.get("sources", []) if isinstance(u, str) and u.startswith(("https://", "http://"))]
+    if links:
+        shown = ", ".join(md_link(u.split("/")[2], u) for u in links[:4])
+        st.caption(f"Researched from: {shown}")
 for note in budget.get("notes", []):
     st.caption(md_escape(str(note)))

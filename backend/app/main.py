@@ -27,6 +27,7 @@ from app.services.auth import AuthService
 from app.services.cache import RedisCache
 from app.services.email import LogOnlyEmailSender
 from app.services.external import ExternalApiClient
+from app.services.images.wikipedia import WikipediaImages
 from app.services.queue import ArqQueue
 from app.services.rate_limit import RateLimiter
 from app.services.registry import build_web_search
@@ -58,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         search_client = ExternalApiClient("tavily", user_agent=settings.nominatim_user_agent,
                                           timeout_seconds=settings.provider_timeout_seconds, max_retries=1)
         app.state.web_search = build_web_search(settings, RedisCache(redis), search_client)
+        app.state.images = WikipediaImages(search_client, RedisCache(redis))
         logger.info("app_started", environment=settings.environment, version=__version__)
         try:
             yield

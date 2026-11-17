@@ -10,10 +10,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.prompts import load_prompt, untrusted
-from app.core.exceptions import NotFound, ServiceUnavailable
+from app.core.exceptions import NotFound, ProviderError, ServiceUnavailable
 from app.llm import LLMGateway
 from app.models import Conversation, Message, PlanningRun, Trip
 from app.observability import trace_scope
+from app.services.websearch.base import WebSearchProvider
 
 MAX_MESSAGE_CHARS = 1_000
 HISTORY_TURNS = 6
@@ -39,14 +40,24 @@ def plan_summary(plan: dict[str, Any]) -> str:
         lines.append(f"Weather {w.get('day')}: {w.get('condition')}, "
                      f"{w.get('temp_min_c')} to {w.get('temp_max_c')} C{tag}")
     for opt in (plan.get("flights") or {}).get("options", []):
-        sample = " (sample, no price)" if opt.get("provenance") == "demo" else ""
-        lines.append(f"Flight option: {opt.get('airline')} {opt.get('flight_number')}{sample}")
+        if opt.get("provenance") in ("live", "cached_live"):
+            tag = f" {opt.get('price')} {opt.get('currency')} (live)"
+        else:
+            tag = " (sample, no price)"
+        lines.append(f"Flight option: {opt.get('airline')} {opt.get('flight_number')}{tag}")
     for hotel in ((plan.get("hotels") or {}).get("hotels") or []):
-        name = (hotel.get("option") or hotel).get("name")
-        lines.append(f"Hotel option: {name} (sample, no price)")
+        opt = hotel.get("option") or hotel
+        if opt.get("provenance") in ("live", "cached_live"):
+            tag = f" {opt.get('price_per_night')} {opt.get('currency')} per night (live)"
+        else:
+            tag = " (sample, no price)"
+        lines.append(f"Hotel option: {opt.get('name')}{tag}")
     budget = plan.get("budget") or {}
     if budget and not budget.get("contains_demo_data"):
         lines.append(f"Budget: total {budget.get('total')} {budget.get('currency')} of {budget.get('budget')}.")
+        for line in budget.get("lines", []):
+            if line.get("provenance") == "estimated":
+                lines.append(f"  {line.get('category')}: {line.get('amount')} {budget.get('currency')} (estimated)")
     elif budget:
         lines.append("Budget: not available (it includes sample prices).")
     lines.extend(f"Note: {w}" for w in plan.get("warnings", [])[:8])
@@ -54,8 +65,21 @@ def plan_summary(plan: dict[str, Any]) -> str:
 
 
 class ChatService:
-    def __init__(self, db: AsyncSession, gateway: LLMGateway | None) -> None:
-        self._db, self._gateway = db, gateway
+    def __init__(self, db: AsyncSession, gateway: LLMGateway | None,
+                 web: WebSearchProvider | None = None) -> None:
+        self._db, self._gateway, self._web = db, gateway, web
+
+    async def _web_context(self, plan: dict[str, Any], question: str) -> str:
+        """Fresh web results for the question, as plain lines. Failure is fine: the answer then uses the plan only."""
+        place = str((plan.get("request") or {}).get("destination") or "").strip()
+        if self._web is None or not place:
+            return "(web search is off)"
+        try:
+            res = await self._web.search(f"{place} travel {question}"[:200], max_results=5)
+        except ProviderError:
+            return "(web search was unavailable for this question)"
+        lines = [f"- [{h.domain}] {h.title}: {h.snippet[:300]}" for h in res.hits]
+        return "\n".join(lines) or "(no web results)"
 
     async def _conversation(self, user_id: uuid.UUID, trip_id: uuid.UUID, *, create: bool) -> Conversation | None:
         trip = (await self._db.execute(select(Trip).where(Trip.id == trip_id, Trip.user_id == user_id))
@@ -99,8 +123,10 @@ class ChatService:
         history = "\n".join(f"{m.role}: {m.content[:300]}" for m in prior) or "(none)"
         with trace_scope("trip_chat", travelmate_trip_id=str(trip_id)):
             result = await self._gateway.text(
-                load_prompt("trip_chat", 1),
-                {"plan": untrusted("saved_plan", plan_summary(plan)), "history": untrusted("chat_history", history),
+                load_prompt("trip_chat", 2),
+                {"plan": untrusted("saved_plan", plan_summary(plan)),
+                 "web": untrusted("web_results", await self._web_context(plan, text)),
+                 "history": untrusted("chat_history", history),
                  "message": untrusted("traveller", text)},
                 node="chat")
         reply = result.data.strip()[:MAX_REPLY_CHARS] or "I could not come up with an answer. Please rephrase."

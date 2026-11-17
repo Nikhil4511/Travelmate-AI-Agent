@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy import delete, select
@@ -14,6 +15,7 @@ from app.core.exceptions import NotFound, ServiceUnavailable
 from app.models import TravelExperience, User
 from app.schemas.experiences import ExperienceIn, ExperienceOut, ResearchOut, destination_key
 from app.services.auth import AuthContext
+from app.services.images.wikipedia import PlaceImage
 from app.services.research import local_research
 
 router = APIRouter(tags=["community"])
@@ -79,3 +81,11 @@ async def research_local(request: Request, destination: str = Query(min_length=2
     await request.app.state.rate_limiter.check(f"research:{ctx.user.id}", limit=RESEARCH_PER_HOUR,
                                                window_seconds=3600)
     return await local_research(web, destination.strip())
+
+
+@router.get("/research/images", response_model=list[PlaceImage])
+async def place_images(request: Request, name: Annotated[list[str], Query(min_length=1, max_length=6)],
+                       ctx: AuthContext = _ctx) -> list[PlaceImage]:
+    images = request.app.state.images
+    await request.app.state.rate_limiter.check(f"images:{ctx.user.id}", limit=60, window_seconds=3600)
+    return await images.images([n[:120] for n in name])

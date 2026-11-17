@@ -95,3 +95,18 @@ async def test_local_research_fails_honestly_when_search_is_down_or_off(api):
     assert (await api.client.get("/research/local", params={"destination": "Goa"}, headers=h)).status_code == 503
     api.app.state.web_search = None
     assert (await api.client.get("/research/local", params={"destination": "Goa"}, headers=h)).status_code == 503
+
+
+async def test_place_images_need_login_and_use_the_service(api):
+    assert (await api.client.get("/research/images", params={"name": "Goa"})).status_code == 401
+    h = await api.signed_in()
+
+    class Images:
+        async def images(self, names):
+            return [{"name": n, "image_url": "https://upload.wikimedia.org/x.jpg",
+                     "page_url": "https://en.wikipedia.org/wiki/Goa"} for n in names]
+
+    api.app.state.images = Images()
+    res = await api.client.get("/research/images", params=[("name", "Goa"), ("name", "Panaji")], headers=h)
+    assert res.status_code == 200 and [i["name"] for i in res.json()] == ["Goa", "Panaji"]
+    assert (await api.client.get("/research/images", headers=h)).status_code == 422

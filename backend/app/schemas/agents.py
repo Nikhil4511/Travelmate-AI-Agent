@@ -131,6 +131,7 @@ class BudgetLine(Frozen):
     currency: str
     basis: str                                  # how the number was obtained, always stated
     provenance: Provenance
+    sources: list[str] = []                     # links the figure was researched from, when it was
 
 
 class SavingsIdea(Frozen):

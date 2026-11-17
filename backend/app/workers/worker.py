@@ -28,8 +28,10 @@ from app.database.session import create_engine, create_session_factory
 from app.llm import LLMGateway
 from app.observability import configure_tracing, get_tracing
 from app.services.cache import RedisCache
+from app.services.external import ExternalApiClient
 from app.services.graph_factory import build_graph_deps
 from app.services.planning import PlanningRunner
+from app.services.registry import build_web_search
 
 if sys.platform == "win32":
     # psycopg (the PostgreSQL checkpointer) cannot run on Windows' default ProactorEventLoop. ARQ imports this module
@@ -54,7 +56,11 @@ async def startup(ctx: dict[str, Any]) -> None:
     redis = Redis.from_url(settings.redis_url, socket_connect_timeout=2, socket_timeout=2)
     ctx.update(settings=settings, stack=stack, session_factory=create_session_factory(engine))
     if settings.llm_enabled:
-        deps, providers = build_graph_deps(settings, LLMGateway(settings), RedisCache(redis))
+        search_client = ExternalApiClient("tavily", user_agent=settings.nominatim_user_agent,
+                                          timeout_seconds=settings.provider_timeout_seconds, max_retries=1)
+        stack.push_async_callback(search_client.aclose)
+        web = build_web_search(settings, RedisCache(redis), search_client)
+        deps, providers = build_graph_deps(settings, LLMGateway(settings), RedisCache(redis), web)
         ctx["deps_factory"] = lambda: deps
         ctx["saver"] = await stack.enter_async_context(open_postgres_checkpointer(settings.database_url))
         stack.push_async_callback(providers.aclose)

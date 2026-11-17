@@ -12,13 +12,16 @@ from app.core.config import Settings
 from app.llm import LLMGateway
 from app.services.cache import JsonCache
 from app.services.registry import DataProviders, build_data_providers
+from app.services.websearch.base import WebSearchProvider
 
 
-def build_graph_deps(settings: Settings, gateway: LLMGateway, cache: JsonCache) -> tuple[GraphDeps, DataProviders]:
+def build_graph_deps(settings: Settings, gateway: LLMGateway, cache: JsonCache,
+                     web_search: WebSearchProvider | None = None) -> tuple[GraphDeps, DataProviders]:
     providers = build_data_providers(settings, cache)
     deps = GraphDeps(
         settings=settings, gateway=gateway, flights=providers.flights, hotels=providers.hotels,
         weather=providers.weather, discovery=providers.discovery, converter=providers.converter,
+        web_search=web_search,
         destination_specialist=build_destination_specialist(settings),
     )
     return deps, providers

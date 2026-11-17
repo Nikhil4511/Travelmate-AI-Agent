@@ -169,6 +169,16 @@ class Research(BaseModel):
     note: str = ""
 
 
+class PlaceImage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    image_url: str
+    page_url: str
+    caption: str = ""
+    credit: str = ""
+
+
 class ApiClient:
     def __init__(self, base_url: str, timeout: float = 5.0, transport: httpx.BaseTransport | None = None,
                  token: str | None = None) -> None:
@@ -340,3 +350,7 @@ class ApiClient:
     def local_research(self, destination: str) -> Research:
         return self._parse(Research, self._request("GET", "/research/local", params={"destination": destination},
                                                    timeout=CHAT_TIMEOUT))
+
+    def place_images(self, names: list[str]) -> list[PlaceImage]:
+        return self._rows(PlaceImage, self._request("GET", "/research/images", params={"name": names[:6]},
+                                                    timeout=CHAT_TIMEOUT))

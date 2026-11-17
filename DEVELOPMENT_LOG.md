@@ -541,3 +541,15 @@ Phase 3 is finished in the sandbox and waits for the owner's review/commit appro
 - Frontend: Community page and an Explore "Local tips from the web" section; all text rendered as plain text.
 - Verified: backend 793 passed, frontend 96 passed, ruff clean, backend mypy clean. A test caught a missing commit.
 - NOT RUN: live Tavily/DuckDuckGo calls (hosts blocked in the sandbox).
+
+## Phase 17: researched budget, web-grounded assistant, Explore pictures
+- `services/costs.py`: food, local transport and attraction prices parsed from web snippets (Tavily/DuckDuckGo), converted
+  with the ECB rates converter, outliers dropped by plausible bounds, median taken. Under 3 figures = no estimate, so the
+  budget keeps its labelled PLACEHOLDER allowance. Lines carry `sources` links and provenance `estimated`.
+- Assistant: prompt `trip_chat.v2` adds fresh web results (untrusted block, source domain cited). Plan summary now includes
+  live flight/hotel prices and estimated budget lines. Web failure falls back to plan-only answers.
+- Explore: `/research/images` uses Wikipedia's public summary API (no key). Person pages are skipped, image host is pinned
+  to upload.wikimedia.org, every picture links to its page for author and licence.
+- Verified: backend 801 passed, frontend 96 passed, ruff and mypy clean.
+- NOT RUN (sandbox blocks the hosts or has no keys): live SerpApi, Tavily, DuckDuckGo, Wikipedia and OpenAI calls;
+  Docker builds; CI; TLS; running the suite on Windows. Cost figures from real web pages are untested against real text.

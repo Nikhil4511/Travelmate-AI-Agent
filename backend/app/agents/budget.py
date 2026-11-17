@@ -14,6 +14,7 @@ from app.agents.base import AgentResult, execute, needs_input, ok
 from app.schemas.agents import BudgetAssumptions, BudgetLine, BudgetPlan, SavingsIdea, TravelRequest
 from app.schemas.provider import Provenance
 from app.schemas.travel import FlightOption, HotelOption
+from app.services.costs import CostFinding
 from app.services.currency.base import CurrencyConverter, CurrencyUnavailable, IdentityConverter
 
 AGENT = "budget"
@@ -28,9 +29,11 @@ async def run_budget_agent(
     request: TravelRequest, *, flight: FlightOption | None, hotel: HotelOption | None,
     flight_alternatives: Sequence[FlightOption] = (), hotel_alternatives: Sequence[HotelOption] = (),
     converter: CurrencyConverter | None = None, assumptions: BudgetAssumptions | None = None,
+    researched: dict[str, CostFinding] | None = None,
 ) -> AgentResult[BudgetPlan]:
     converter = converter or IdentityConverter()
     assumptions = assumptions or BudgetAssumptions()
+    researched = researched or {}
 
     async def body() -> AgentResult[BudgetPlan]:
         nights = request.nights
@@ -80,11 +83,21 @@ async def run_budget_agent(
             ("activities", "Activities", assumptions.activities_per_person_day),
             ("local_transport", "Local transport", assumptions.local_transport_per_person_day),
         ):
+            found = researched.get(category)
+            if found is not None:
+                lines.append(BudgetLine(
+                    category=category, label=label, amount=money(found.per_person_day * travelers * days),
+                    currency=target, provenance=Provenance.ESTIMATED, sources=found.sources,
+                    basis=f"Median {found.per_person_day} {target} per person per day from {found.samples} web "
+                          f"figures x {travelers} x {days} days"
+                          + (" (one paid attraction per day)" if category == "activities" else "")
+                          + "; estimated from public web pages, not a quote"))
+                continue
             lines.append(BudgetLine(
                 category=category, label=label, amount=money(per_day * travelers * days), currency=target,
                 provenance=Provenance.ESTIMATED,
                 basis=f"PLACEHOLDER allowance {per_day} {target} per person per day x {travelers} x {days} days; "
-                      "not destination-specific",
+                      "not destination-specific (web research found too few figures)",
             ))
         subtotal = sum((line.amount for line in lines), Decimal(0))
         lines.append(BudgetLine(

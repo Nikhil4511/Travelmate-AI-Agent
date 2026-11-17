@@ -43,6 +43,7 @@ from app.schemas.agents import (
     TravelRequest,
     WeatherReport,
 )
+from app.services.costs import research_costs
 
 log = structlog.get_logger("workflow")
 MAX_ANSWER_CHARS = 2_000
@@ -173,8 +174,12 @@ class Nodes:
         request = self._request(state)
         flights = FlightReport.model_validate(state["flights"]) if state.get("flights") else None
         hotels = HotelReport.model_validate(state["hotels"]) if state.get("hotels") else None
+        researched = {}
+        if self.deps.web_search is not None and request.destination:
+            researched = await research_costs(self.deps.web_search, self.deps.converter, request.destination,
+                                              request.currency)
         result, records = await self._call("budget", lambda: run_budget_agent(
-            request, flight=pick_flight(flights), hotel=pick_hotel(hotels),
+            request, flight=pick_flight(flights), hotel=pick_hotel(hotels), researched=researched,
             flight_alternatives=flights.options if flights else (),
             hotel_alternatives=[h.option for h in hotels.hotels] if hotels else (),
             converter=self.deps.converter))

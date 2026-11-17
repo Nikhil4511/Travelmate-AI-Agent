@@ -99,7 +99,7 @@ async def answer_run(run_id: uuid.UUID, body: AnswerIn, request: Request, ctx: A
 
 
 def _chat(request: Request, db: AsyncSession) -> ChatService:
-    return ChatService(db, request.app.state.gateway)
+    return ChatService(db, request.app.state.gateway, request.app.state.web_search)
 
 
 @router.get("/trips/{trip_id}/chat", response_model=list[MessageOut])

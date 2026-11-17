@@ -27,7 +27,7 @@ from app.schemas.agents import (
 from app.schemas.discovery import Place
 
 AGENT = "itinerary"
-MAX_CORRECTIONS = 1
+MAX_CORRECTIONS = 2
 
 
 class ActivityDraft(BaseModel):

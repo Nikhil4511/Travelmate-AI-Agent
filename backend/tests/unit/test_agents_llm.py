@@ -243,12 +243,12 @@ async def test_invalid_first_plan_is_corrected_once_with_codes_only():
     assert "UNKNOWN_PLACE" in system and "rejected" in system
 
 
-async def test_still_invalid_after_correction_fails_instead_of_returning_a_bad_schedule():
+async def test_still_invalid_after_two_corrections_fails_instead_of_returning_a_bad_schedule():
     bad = draft([[("09:00", "10:30", "sightseeing", "ghost")]] * 4)
-    g, model = gw([ai(bad), ai(bad), ai(draft(GOOD4))])
+    g, model = gw([ai(bad), ai(bad), ai(bad), ai(draft(GOOD4))])
     res = await run_itinerary_agent(g, REQ, PLACES)
     assert res.run.status.value == "failed" and res.run.error_code == "itinerary_invalid" and res.data is None
-    assert len(model.calls) == 2 and "UNKNOWN_PLACE (day 1)" in res.warnings and res.run.tokens_in == 20
+    assert len(model.calls) == 3 and "UNKNOWN_PLACE (day 1)" in res.warnings and res.run.tokens_in == 30
 
 
 async def test_itinerary_inputs_are_checked_before_any_model_call():

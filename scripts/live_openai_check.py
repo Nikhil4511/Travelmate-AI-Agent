@@ -151,13 +151,13 @@ async def check_gateway_structured(model: str) -> None:
 
 async def check_gateway_tools(model: str) -> None:
     from app.agents.prompts import parse_prompt
-    from app.core.config import Settings
     from app.llm.tool_loop import run_with_tools
-    from app.services.registry import get_flight_provider, get_hotel_provider
+    from app.services.flights.demo import DemoFlightProvider
+    from app.services.hotels.demo import DemoHotelProvider
     from app.tools.travel import build_travel_tools
 
-    settings = Settings(_env_file=None)
-    tools = build_travel_tools(get_flight_provider(settings), get_hotel_provider(settings))
+    # This step tests the model's tool loop, so it always uses the demo providers (no SerpApi credits spent).
+    tools = build_travel_tools(DemoFlightProvider(), DemoHotelProvider())
     prompt = parse_prompt("live_tools", 1, "### SYSTEM\nUse the tools for flight data. "
                           "Report whether data is live or sample.\n"
                           "### HUMAN\n{q}")

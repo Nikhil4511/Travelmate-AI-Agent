@@ -36,7 +36,8 @@ async def run_with_tools(
     max_calls_per_step: int = 4,
 ) -> LLMResult[str]:
     registry = {t.name: t for t in tools}
-    runnable = gateway.model(tier).bind_tools(tools)
+    # Some OpenAI models reject function tools while reasoning is on (HTTP 400), so tool rounds run with it off.
+    runnable = gateway.model(tier).bind_tools(tools, reasoning_effort="none")
     messages: list[BaseMessage] = prompt.render(**variables)
     usages: list[LLMUsage] = []
 

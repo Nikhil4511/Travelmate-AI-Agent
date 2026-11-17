@@ -131,6 +131,44 @@ class ChatMessage(BaseModel):
 CHAT_TIMEOUT = 60.0
 
 
+class Experience(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    destination: str
+    title: str
+    body: str
+    rating: int
+    visited_on: str | None = None
+    author: str = "Traveller"
+    created_at: datetime | None = None
+    mine: bool = False
+
+
+class WebHit(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    title: str
+    url: str
+    snippet: str = ""
+    provider: str = ""
+
+
+class ResearchTopic(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    topic: str
+    hits: list[WebHit] = []
+
+
+class Research(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    destination: str = ""
+    topics: list[ResearchTopic] = []
+    note: str = ""
+
+
 class ApiClient:
     def __init__(self, base_url: str, timeout: float = 5.0, transport: httpx.BaseTransport | None = None,
                  token: str | None = None) -> None:
@@ -279,3 +317,26 @@ class ApiClient:
             return ChatMessage.model_validate(body["assistant"])
         except (ValidationError, KeyError, TypeError) as exc:
             raise ApiUnavailable("The API returned an unreadable response.") from exc
+
+    # ------------------------------------------------------------------ community and research
+    def _rows[T: BaseModel](self, model: type[T], response: httpx.Response) -> list[T]:
+        try:
+            return [model.model_validate(r) for r in response.json()]
+        except (ValidationError, TypeError, ValueError) as exc:
+            raise ApiUnavailable("The API returned an unreadable response.") from exc
+
+    def list_experiences(self, destination: str) -> list[Experience]:
+        return self._rows(Experience, self._request("GET", "/experiences", params={"destination": destination}))
+
+    def my_experiences(self) -> list[Experience]:
+        return self._rows(Experience, self._request("GET", "/experiences/mine"))
+
+    def post_experience(self, fields: dict[str, Any]) -> Experience:
+        return self._parse(Experience, self._request("POST", "/experiences", json=fields, expect=(201,)))
+
+    def delete_experience(self, experience_id: str) -> None:
+        self._request("DELETE", f"/experiences/{experience_id}", expect=(204,))
+
+    def local_research(self, destination: str) -> Research:
+        return self._parse(Research, self._request("GET", "/research/local", params={"destination": destination},
+                                                   timeout=CHAT_TIMEOUT))

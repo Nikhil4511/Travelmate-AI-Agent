@@ -534,3 +534,10 @@ Only offline/local-process evidence exists today (fake OpenAI-protocol server; r
 directly, not in containers).
 
 Phase 3 is finished in the sandbox and waits for the owner's review/commit approval. Phase 4 has not started.
+
+## Phase 16: local discovery and traveller experiences
+- Added `travel_experiences` (migration 0003), `/experiences` (post, list by city, mine, delete own) and `/research/local`
+  (four web topics with source links, labelled not verified). Author shown by display name only, never an e-mail.
+- Frontend: Community page and an Explore "Local tips from the web" section; all text rendered as plain text.
+- Verified: backend 793 passed, frontend 96 passed, ruff clean, backend mypy clean. A test caught a missing commit.
+- NOT RUN: live Tavily/DuckDuckGo calls (hosts blocked in the sandbox).

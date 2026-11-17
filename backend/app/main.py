@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
 from app import __version__
-from app.api.routes import admin, auth, health, runs, trips
+from app.api.routes import admin, auth, experiences, health, runs, trips
 from app.core.config import Settings, get_settings
 from app.core.error_handlers import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
@@ -24,9 +24,12 @@ from app.middleware.body_limit import BodySizeLimitMiddleware
 from app.middleware.request_context import RequestContextMiddleware, SecurityHeadersMiddleware
 from app.observability import configure_tracing, get_tracing
 from app.services.auth import AuthService
+from app.services.cache import RedisCache
 from app.services.email import LogOnlyEmailSender
+from app.services.external import ExternalApiClient
 from app.services.queue import ArqQueue
 from app.services.rate_limit import RateLimiter
+from app.services.registry import build_web_search
 
 logger = get_logger(__name__)
 
@@ -52,12 +55,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         configure_tracing(settings)
         app.state.queue = ArqQueue(settings.redis_url)
         app.state.gateway = LLMGateway(settings) if settings.llm_enabled else None
+        search_client = ExternalApiClient("tavily", user_agent=settings.nominatim_user_agent,
+                                          timeout_seconds=settings.provider_timeout_seconds, max_retries=1)
+        app.state.web_search = build_web_search(settings, RedisCache(redis), search_client)
         logger.info("app_started", environment=settings.environment, version=__version__)
         try:
             yield
         finally:
             await get_tracing().flush()
             await app.state.queue.aclose()
+            await search_client.aclose()
             await redis.aclose()
             await engine.dispose()
             logger.info("app_stopped")
@@ -93,4 +100,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin.router)
     app.include_router(trips.router)
     app.include_router(runs.router)
+    app.include_router(experiences.router)
     return app

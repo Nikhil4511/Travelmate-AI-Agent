@@ -80,3 +80,34 @@ def test_api_plan_source() -> None:
         src.plan_for("")
     with pytest.raises(PlanUnavailable):
         get_plan_source(False, lambda trip_id: None).plan_for("t1")
+
+
+def test_experience_methods_hit_the_right_paths() -> None:
+    seen: list[tuple[str, str]] = []
+    exp = {"id": "e1", "destination": "Goa, India", "title": "Quiet beaches", "body": "x" * 30, "rating": 5,
+           "author": "Rita", "mine": True, "extra": 1}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path))
+        if request.method == "POST":
+            return httpx.Response(201, json=exp)
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        if request.url.path == "/research/local":
+            return httpx.Response(200, json={"topics": [{"topic": "Food", "hits": [
+                {"title": "t", "url": "https://a.example/x", "provider": "tavily"}]}], "note": "n"})
+        return httpx.Response(200, json=[exp])
+
+    c = client(handler)
+    assert c.list_experiences("Goa")[0].author == "Rita"
+    assert c.my_experiences()[0].mine is True
+    assert c.post_experience({"destination": "Goa"}).id == "e1"
+    c.delete_experience("e1")
+    assert c.local_research("Goa").topics[0].hits[0].url == "https://a.example/x"
+    assert seen == [("GET", "/experiences"), ("GET", "/experiences/mine"), ("POST", "/experiences"),
+                    ("DELETE", "/experiences/e1"), ("GET", "/research/local")]
+
+
+def test_unreadable_experience_list_is_unavailable() -> None:
+    with pytest.raises(ApiUnavailable):
+        client(lambda r: httpx.Response(200, json=[{"nope": 1}])).list_experiences("Goa")

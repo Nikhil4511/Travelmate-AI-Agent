@@ -76,3 +76,10 @@ def test_checkout_is_demo_only_and_real_payment_disabled() -> None:
     out = page_html()
     assert "not a real booking" in out and "DEMO-" in out
     assert not at.text_input   # never asks for card numbers or credentials
+
+
+def test_community_page_renders_for_visitors_without_posting() -> None:
+    at = run("pages/community.py")
+    assert not at.exception, [e.value for e in at.exception]
+    assert "Community" in text(at) or any("Community" in str(h.value) for h in at.get("html"))
+    assert not at.button  # no post form for signed-out visitors

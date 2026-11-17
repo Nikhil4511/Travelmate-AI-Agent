@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import streamlit as st
 
-from components import ui
+from components import shell, ui
 from components.plan_page import load_plan
 from services import plan as P
+from services.session import Session
 from utils.presentation import badge_for
 from utils.sanitize import md_escape
 from utils.templates import macro
@@ -48,3 +49,25 @@ for p in places:
 attr = (P.section(plan, "places") or {}).get("attribution")
 if attr:
     st.caption(md_escape(str(attr)))
+
+ui.section_title("Local tips from the web")
+ui.notice("info", "Found on the web, not verified",
+          "These are search results with links to the original pages. They are not reviews and TravelMate "
+          "has not checked them.")
+place = str(dest.get("destination") or "").strip()
+if Session().preview:
+    st.info("Local tips are available on your own planned trips.")
+elif place and st.button("Find local tips", key="local_tips"):
+    result = shell.call(lambda c: c.local_research(place))
+    if result is not None:
+        for topic in result.topics:
+            st.markdown(f"**{md_escape(topic.topic)}**")
+            for hit in topic.hits:
+                link = hit.url.replace("(", "%28").replace(")", "%29").replace(" ", "%20")
+                host = hit.url.split("/")[2] if hit.url.count("/") >= 2 else hit.url
+                st.markdown(f"- [{md_escape(hit.title)}]({link}) · {md_escape(host)} · "
+                            f"_via {md_escape(hit.provider)}_")
+                if hit.snippet:
+                    st.caption(md_escape(hit.snippet[:240]))
+        if result.note:
+            st.caption(md_escape(result.note))

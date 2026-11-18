@@ -13,6 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from app.agents.base import AgentResult, execute, failed, needs_input, ok
+from app.agents.geo import estimate_travel_minutes, haversine_km
 from app.agents.itinerary_rules import check_itinerary
 from app.agents.prompts import load_prompt, untrusted
 from app.llm import LLMGateway, LLMUsage, RunBudget
@@ -66,6 +67,21 @@ def _places_table(places: list[Place]) -> str:
                      f"{p.closes or 'unknown'} | {p.typical_visit_minutes or 'unknown'}" for p in places)
 
 
+def _travel_table(places: list[Place], max_places: int = 24) -> str:
+    """Minutes needed between every pair of places, from the SAME estimate the validator uses (so the model can
+    satisfy it instead of guessing)."""
+    chosen = places[:max_places]
+    lines = []
+    for a in chosen:
+        pairs = [
+            f"{b.place_id}="
+            f"{estimate_travel_minutes(haversine_km(a.latitude, a.longitude, b.latitude, b.longitude))}"
+            for b in chosen if b.place_id != a.place_id
+        ]
+        lines.append(f"{a.place_id}: " + ", ".join(pairs))
+    return "\n".join(lines)
+
+
 def _weather_table(weather: WeatherReport | None) -> str:
     if weather is None or not weather.days:
         return "No weather information available."
@@ -98,12 +114,13 @@ async def run_itinerary_agent(
         if not places:
             return failed(AGENT, "No candidate places are available to plan with.", "no_candidates")
         day_count = nights + 1
-        prompt = load_prompt("itinerary_plan", 1)
+        prompt = load_prompt("itinerary_plan", 2)
         variables = {
             "day_count": day_count,
             "trip": untrusted("trip", f"{request.destination}; {day_count} days; interests: "
                                       f"{', '.join(request.interests) or 'none stated'}", max_chars=500),
             "places": untrusted("places", _places_table(places), max_chars=6_000),
+            "travel": untrusted("travel_times", _travel_table(places), max_chars=8_000),
             "weather": untrusted("weather", _weather_table(weather), max_chars=2_000),
             "corrections": _feedback(feedback),
         }
@@ -120,8 +137,14 @@ async def run_itinerary_agent(
                 return ok(AGENT, plan, warnings=warnings, usages=usages)
             if attempt < MAX_CORRECTIONS:
                 variables["corrections"] = _corrections(errors)
+        counts: dict[str, int] = {}
+        for i in issues:
+            if i.severity == "error":
+                counts[i.code] = counts.get(i.code, 0) + 1
+        why = ", ".join(f"{code} x{n}" for code, n in sorted(counts.items()))
         outcome: AgentResult[ItineraryPlan] = failed(
-            AGENT, "The AI could not produce a valid, realistic itinerary.", "itinerary_invalid")
+            AGENT, f"The AI could not produce a valid, realistic itinerary (rules not met: {why}).",
+            "itinerary_invalid")
         outcome.warnings = [f"{i.code}" + (f" (day {i.day})" if i.day else "") for i in issues if i.severity == "error"]
         outcome.usages = usages
         return outcome

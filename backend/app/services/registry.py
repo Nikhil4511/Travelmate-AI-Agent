@@ -17,7 +17,11 @@ from app.services.currency.base import CurrencyConverter, IdentityConverter
 from app.services.currency.frankfurter import FrankfurterConverter
 from app.services.discovery.base import DiscoveryProvider
 from app.services.discovery.demo import DemoDiscoveryProvider
-from app.services.discovery.osm import DEFAULT_ENDPOINTS, OpenStreetMapDiscoveryProvider
+from app.services.discovery.osm import (
+    DEFAULT_ENDPOINTS,
+    QUERY_TIMEOUT_SECONDS,
+    OpenStreetMapDiscoveryProvider,
+)
 from app.services.external import ExternalApiClient
 from app.services.flights.base import FlightProvider
 from app.services.flights.demo import DemoFlightProvider
@@ -90,9 +94,11 @@ def build_web_search(settings: Settings, cache: JsonCache,
 def build_data_providers(settings: Settings, cache: JsonCache) -> DataProviders:
     clients: list[ExternalApiClient] = []
 
-    def client(name: str, *, interval: float = 0.0, retries: int | None = None) -> ExternalApiClient:
+    def client(name: str, *, interval: float = 0.0, retries: int | None = None,
+               timeout: float | None = None) -> ExternalApiClient:
         made = ExternalApiClient(
-            name, user_agent=settings.nominatim_user_agent, timeout_seconds=settings.provider_timeout_seconds,
+            name, user_agent=settings.nominatim_user_agent,
+            timeout_seconds=settings.provider_timeout_seconds if timeout is None else timeout,
             max_retries=settings.provider_max_retries if retries is None else retries, min_interval_seconds=interval)
         clients.append(made)
         return made
@@ -116,7 +122,10 @@ def build_data_providers(settings: Settings, cache: JsonCache) -> DataProviders:
         discovery = DemoDiscoveryProvider()
     elif geocoder is not None:
         discovery = OpenStreetMapDiscoveryProvider(
-            client("overpass", retries=1), geocoder, cache,
+            # The server may work for up to QUERY_TIMEOUT_SECONDS, so the HTTP wait must exceed that (a 10 s limit
+            # made every busy-city query time out). Two servers are the retry: no per-server retry, so the whole
+            # step stays under the 90 s node limit.
+            client("overpass", retries=0, timeout=QUERY_TIMEOUT_SECONDS + 10), geocoder, cache,
             endpoints=settings.overpass_url_list or DEFAULT_ENDPOINTS, radius_m=settings.discovery_radius_m)
     else:
         raise ConfigError(f"DISCOVERY_PROVIDER={settings.discovery_provider!r} is not implemented")

@@ -6,6 +6,7 @@ import streamlit as st
 
 from components import ui
 from components.plan_page import load_plan
+from components.trip_map import render_trip_map
 from services import plan as P
 from utils.presentation import badge_for
 from utils.templates import macro
@@ -42,6 +43,9 @@ for d in days:
             "place_badge_kind": pb.kind if pb else "info", "notes": a.get("notes", "")})
         text_lines.append(f"  {view['activities'][-1]['time']} {a.get('title', '')}")
     ui.html(macro("timeline_day", view))
+
+ui.section_title("Map of your days")
+render_trip_map(plan, key="itinerary", height=420)
 
 with st.expander("Copy as text"):
     st.code("\n".join(text_lines), language=None)  # st.code has a built-in copy button

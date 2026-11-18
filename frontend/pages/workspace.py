@@ -6,6 +6,7 @@ import streamlit as st
 
 from components import shell, ui
 from components.plan_page import load_plan
+from components.trip_map import render_trip_map
 from services import plan as P
 from services.api_client import Run
 from services.session import Session
@@ -92,6 +93,17 @@ if run is not None:
     start_button("Plan again")
 else:
     ui.page_title(f"Planning workspace: {req.get('destination', 'your trip')}", str(plan.get("summary", "")))
+ui.section_title("Day by day")
+_days = P.itinerary_days(plan)
+if _days:
+    for _d in _days:
+        _titles = [str(a.get("title", "")) for a in _d["activities"]][:6]
+        st.text(f"Day {_d['number']}: " + "; ".join(t for t in _titles if t))
+    st.caption("Open the Itinerary page from the menu for the full day plan with times.")
+else:
+    ui.notice("info", "No itinerary yet", "Press Plan again once the review notes below are fixed.")
+render_trip_map(plan, key="workspace", height=380)
+
 ui.section_title("What was prepared")
 ui.html(macro("agent_board", P.agent_board(plan)))
 

@@ -22,6 +22,7 @@ from app.services.discovery.osm import (
     QUERY_TIMEOUT_SECONDS,
     OpenStreetMapDiscoveryProvider,
 )
+from app.services.discovery.serpapi_maps import FallbackDiscovery, SerpApiMapsDiscoveryProvider
 from app.services.external import ExternalApiClient
 from app.services.flights.base import FlightProvider
 from app.services.flights.demo import DemoFlightProvider
@@ -117,18 +118,28 @@ def build_data_providers(settings: Settings, cache: JsonCache) -> DataProviders:
     else:
         raise ConfigError(f"WEATHER_PROVIDER={settings.weather_provider!r} is not implemented")
 
+    use_maps = settings.discovery_provider in ("serpapi", "auto") and bool(settings.serpapi_api_key.get_secret_value())
     discovery: DiscoveryProvider
     if settings.discovery_provider == "demo":
         discovery = DemoDiscoveryProvider()
-    elif geocoder is not None:
-        discovery = OpenStreetMapDiscoveryProvider(
+    else:
+        osm: DiscoveryProvider | None = None
+        if settings.discovery_provider != "serpapi" or not use_maps:
+            if geocoder is None:
+                raise ConfigError(f"DISCOVERY_PROVIDER={settings.discovery_provider!r} is not implemented")
             # The server may work for up to QUERY_TIMEOUT_SECONDS, so the HTTP wait must exceed that (a 10 s limit
             # made every busy-city query time out). Two servers are the retry: no per-server retry, so the whole
             # step stays under the 90 s node limit.
-            client("overpass", retries=0, timeout=QUERY_TIMEOUT_SECONDS + 10), geocoder, cache,
-            endpoints=settings.overpass_url_list or DEFAULT_ENDPOINTS, radius_m=settings.discovery_radius_m)
-    else:
-        raise ConfigError(f"DISCOVERY_PROVIDER={settings.discovery_provider!r} is not implemented")
+            osm = OpenStreetMapDiscoveryProvider(
+                client("overpass", retries=0, timeout=QUERY_TIMEOUT_SECONDS + 10), geocoder, cache,
+                endpoints=settings.overpass_url_list or DEFAULT_ENDPOINTS, radius_m=settings.discovery_radius_m)
+        if use_maps:
+            maps = SerpApiMapsDiscoveryProvider(client("serpapi-maps", retries=1), cache, settings.serpapi_api_key)
+            discovery = FallbackDiscovery([maps, osm]) if osm is not None else maps
+        elif osm is not None:
+            discovery = osm
+        else:
+            raise ConfigError("DISCOVERY_PROVIDER needs a places provider")
 
     converter: CurrencyConverter
     if settings.currency_provider == "none":

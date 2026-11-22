@@ -96,7 +96,7 @@ class Settings(BaseSettings):
     flights_provider: Literal["demo", "serpapi", "amadeus"] = "demo"
     hotels_provider: Literal["demo", "serpapi", "amadeus"] = "demo"
     weather_provider: Literal["demo", "open_meteo", "openweather"] = "open_meteo"
-    discovery_provider: Literal["demo", "osm"] = "osm"
+    discovery_provider: Literal["demo", "osm", "serpapi", "auto"] = "auto"   # auto: Google Maps via SerpApi, else OSM
     currency_provider: Literal["frankfurter", "none", "exchangerate_api"] = "frankfurter"   # none = same-currency only
     web_search_provider: Literal["none", "auto", "duckduckgo", "tavily"] = "auto"   # auto: Tavily if keyed, else DDG
     tavily_api_key: SecretStr = SecretStr("")
@@ -172,6 +172,8 @@ class Settings(BaseSettings):
                 found.append("TRACE_REDACTION_ENABLED=false is not allowed in production (traces would hold user text)")
         if self.web_search_provider == "tavily":
             need("tavily_api_key", self.tavily_api_key, "WEB_SEARCH_PROVIDER=tavily")
+        if self.discovery_provider == "serpapi":
+            need("serpapi_api_key", self.serpapi_api_key, "DISCOVERY_PROVIDER=serpapi")
         if "serpapi" in (self.flights_provider, self.hotels_provider):
             need("serpapi_api_key", self.serpapi_api_key, "a SerpApi provider is enabled")
         if "amadeus" in (self.flights_provider, self.hotels_provider):

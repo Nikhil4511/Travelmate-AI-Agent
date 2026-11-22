@@ -553,3 +553,12 @@ Phase 3 is finished in the sandbox and waits for the owner's review/commit appro
 - Verified: backend 801 passed, frontend 96 passed, ruff and mypy clean.
 - NOT RUN (sandbox blocks the hosts or has no keys): live SerpApi, Tavily, DuckDuckGo, Wikipedia and OpenAI calls;
   Docker builds; CI; TLS; running the suite on Windows. Cost figures from real web pages are untested against real text.
+
+## Phase 18: places that do not depend on a free server
+- Overpass timed out in the worker (HTTP wait 10 s, server query up to 25 s): fixed (35 s, no per-server retry).
+- New `DISCOVERY_PROVIDER=auto` (default): real places, ratings and coordinates from Google Maps through SerpApi, one
+  cached search per category; OpenStreetMap is the fallback when the key is missing, the quota is gone or the search fails.
+- Itinerary prompt v2 carries the pairwise travel-minutes table the validator enforces; failures list the unmet rules.
+- Map and day-by-day list now appear in the planning result, under the itinerary and on the Map page.
+- Verified: backend 806 passed, frontend 96 passed, ruff/mypy clean. NOT RUN: live SerpApi Maps, Overpass, OpenAI
+  itinerary with the v2 prompt, Docker build.

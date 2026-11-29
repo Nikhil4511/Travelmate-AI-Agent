@@ -34,6 +34,10 @@ folium==0.20.0
     # via
     #   -r requirements.in
     #   streamlit-folium
+fonttools==4.69.1
+    # via fpdf2
+fpdf2==2.9.0
+    # via -r requirements.in
 h11==0.16.0
     # via
     #   httpcore
@@ -86,7 +90,9 @@ packaging==26.3
 pandas==3.1.1
     # via streamlit
 pillow==13.0.0
-    # via streamlit
+    # via
+    #   fpdf2
+    #   streamlit
 plotly==7.1.0
     # via -r requirements.in
 pluggy==1.7.0

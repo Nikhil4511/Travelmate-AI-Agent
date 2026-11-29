@@ -1,10 +1,10 @@
-"""Page 12: Saved trips (list, open, duplicate, delete; PDF export arrives with integration)."""
+"""Page 12: Saved trips (list, open, duplicate, delete, PDF)."""
 
 from __future__ import annotations
 
 import streamlit as st
 
-from components import shell, ui
+from components import pdf_button, shell, ui
 from services.api_client import Trip, TripPage
 from services.session import Session
 from utils.sanitize import md_escape
@@ -63,8 +63,8 @@ for trip in shown:
             if shell.call(lambda c, t=trip: c.duplicate_trip(t.id)) is not None:
                 session.flash("ok", f"Duplicated “{trip.title}”.")
                 st.rerun()
-        b3.button("PDF", key=f"p_{trip.id}", disabled=True, width="stretch",
-                  help="PDF export arrives with the next release.")
+        with b3:
+            pdf_button.render(trip.id, trip.title, key=f"p_{trip.id}")
         if b4.button("Delete", key=f"x_{trip.id}", width="stretch"):
             confirm_delete(trip)
 

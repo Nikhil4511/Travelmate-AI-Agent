@@ -172,3 +172,10 @@ def test_registry_builds_serpapi_only_with_a_key_and_still_refuses_silent_demo()
         validate_settings(make_settings(flights_provider="serpapi"))
     with pytest.raises(ConfigError, match="not implemented"):
         get_flight_provider(live)  # no client/cache: must fail loudly, never serve demo data
+
+
+def test_suburbs_use_the_nearby_airport_and_airportless_towns_are_not_guessed():
+    from app.services.flights.airports import resolve_airport
+
+    assert resolve_airport("Noida, India") == "DEL" and resolve_airport("Navi Mumbai") == "BOM"
+    assert resolve_airport("Etawah") is None

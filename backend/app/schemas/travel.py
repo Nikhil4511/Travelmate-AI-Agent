@@ -19,7 +19,8 @@ class FlightQuery(BaseModel):
     return_date: date | None = None
     adults: int = Field(1, ge=1, le=9)
     children: int = Field(0, ge=0, le=9)
-    currency: str = Field("USD", pattern=r"^[A-Z]{3}$")
+    currency: str = Field("INR", pattern=r"^[A-Z]{3}$")
+    travel_class: str = Field("economy", pattern=r"^(economy|premium_economy|business|first)$")
 
     @model_validator(mode="after")
     def _dates(self) -> FlightQuery:
@@ -36,7 +37,7 @@ class HotelQuery(BaseModel):
     check_out: date
     adults: int = Field(1, ge=1, le=9)
     children: int = Field(0, ge=0, le=9)
-    currency: str = Field("USD", pattern=r"^[A-Z]{3}$")
+    currency: str = Field("INR", pattern=r"^[A-Z]{3}$")
 
     @model_validator(mode="after")
     def _dates(self) -> HotelQuery:
@@ -55,6 +56,11 @@ class FlightOption(ProvidedItem):
     price: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
     currency: str = Field(pattern=r"^[A-Z]{3}$")
     booking_url: str | None = None  # None unless the provider returned a real link; never fabricated
+    cabin: str | None = None        # "Economy", "Business" ... as the provider reported it (None if it did not say)
+    from_airport: str | None = None  # take-off airport name and code as the provider reported them
+    from_code: str | None = None
+    to_airport: str | None = None    # landing airport (the last stop of the journey)
+    to_code: str | None = None
 
 
 class HotelOption(ProvidedItem):

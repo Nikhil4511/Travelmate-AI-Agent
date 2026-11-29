@@ -32,6 +32,11 @@ class AppValidationError(AppError):
     default_message = "The request contains invalid data."
 
 
+class OutsideIndia(AppValidationError):
+    error_code = "outside_india"
+    default_message = "I plan trips in India only."
+
+
 class AuthError(AppError):
     status_code = 401
     error_code = "authentication_failed"

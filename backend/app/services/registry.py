@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.core.exceptions import ConfigError
 from app.services.cache import JsonCache
 from app.services.currency.base import CurrencyConverter, IdentityConverter
+from app.services.currency.exchangerate_api import ExchangeRateApiConverter, FallbackConverter
 from app.services.currency.frankfurter import FrankfurterConverter
 from app.services.discovery.base import DiscoveryProvider
 from app.services.discovery.demo import DemoDiscoveryProvider
@@ -43,11 +44,11 @@ from app.services.websearch.tavily import TavilyWebSearch
 
 
 def get_flight_provider(settings: Settings, client: ExternalApiClient | None = None,
-                        cache: JsonCache | None = None) -> FlightProvider:
+                        cache: JsonCache | None = None, geocoder: Geocoder | None = None) -> FlightProvider:
     if settings.flights_provider == "demo":
         return DemoFlightProvider()
     if settings.flights_provider == "serpapi" and client is not None and cache is not None:
-        return SerpApiFlightProvider(client, cache, settings.serpapi_api_key)
+        return SerpApiFlightProvider(client, cache, settings.serpapi_api_key, geocoder=geocoder)
     raise ConfigError(f"FLIGHTS_PROVIDER={settings.flights_provider!r} is not implemented yet (needs API credentials)")
 
 
@@ -145,14 +146,18 @@ def build_data_providers(settings: Settings, cache: JsonCache) -> DataProviders:
     if settings.currency_provider == "none":
         converter = IdentityConverter()
     elif settings.currency_provider == "frankfurter":
-        converter = FrankfurterConverter(client("frankfurter"), cache)
+        # ECB rates first; the neighbouring currencies (NPR, BDT, LKR ...) are not published by the ECB.
+        converter = FallbackConverter([FrankfurterConverter(client("frankfurter"), cache),
+                                       ExchangeRateApiConverter(client("exchangerate-api"), cache)])
+    elif settings.currency_provider == "exchangerate_api":
+        converter = ExchangeRateApiConverter(client("exchangerate-api"), cache)
     else:
         raise ConfigError(f"CURRENCY_PROVIDER={settings.currency_provider!r} is not implemented")
 
     web_search = build_web_search(settings, cache, client("tavily", retries=1))
     travel_client = client("serpapi", retries=1) if "serpapi" in (settings.flights_provider,
                                                                   settings.hotels_provider) else None
-    return DataProviders(flights=get_flight_provider(settings, travel_client, cache),
+    return DataProviders(flights=get_flight_provider(settings, travel_client, cache, geocoder),
                          hotels=get_hotel_provider(settings, travel_client, cache), weather=weather,
                          discovery=discovery, geocoder=geocoder, converter=converter, web_search=web_search,
                          _clients=clients)

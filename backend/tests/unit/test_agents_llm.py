@@ -54,14 +54,20 @@ def test_llm_facing_schemas_obey_openai_strict_rules(schema):
 def test_complete_request_is_ready_with_stated_values_and_decimal_budget():
     out = finalize(intent(), TODAY)
     assert out.ready and out.questions == [] and str(out.request.budget_total) == "2000.0"
-    assert out.request.nights == 3 and out.request.currency == "EUR"
+    assert out.request.nights == 3 and out.request.currency == "EUR"          # stated by the traveller and supported
+    assert not any("Indian rupees" in a for a in out.assumptions)
+
+
+def test_an_unsupported_currency_falls_back_to_rupees_and_says_so():
+    out = finalize(intent(currency="JPY"), TODAY)
+    assert out.request.currency == "INR" and any("Indian rupees" in a for a in out.assumptions)
 
 
 def test_missing_fields_become_questions_and_defaults_become_visible_assumptions():
     out = finalize(intent(destination=None, origin=None, start_date=None, end_date=None, travelers=None, currency=None,
                           budget_total=None), TODAY)
     assert out.missing == ["destination", "origin", "start date", "end date"] and len(out.questions) == 4
-    assert out.request.travelers == 1 and out.request.currency == "USD"
+    assert out.request.travelers == 1 and out.request.currency == "INR"
     assert any("1 traveller" in a for a in out.assumptions) and any("No budget" in a for a in out.assumptions)
 
 

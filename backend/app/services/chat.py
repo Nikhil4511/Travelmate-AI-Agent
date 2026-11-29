@@ -16,7 +16,7 @@ from app.models import Conversation, Message, PlanningRun, Trip
 from app.observability import trace_scope
 from app.services.websearch.base import WebSearchProvider
 
-MAX_MESSAGE_CHARS = 1_000
+MAX_MESSAGE_CHARS = 4_000
 HISTORY_TURNS = 6
 MAX_REPLY_CHARS = 1_500
 

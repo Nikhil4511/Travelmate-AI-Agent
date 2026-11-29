@@ -14,3 +14,13 @@ pgdata/
 .DS_Store
 
 .env.production
+
+# editor / misc
+node_modules/
+.idea/
+.vscode/
+*.zip
+*.pem
+*.key
+txt.txt
+txt.txt

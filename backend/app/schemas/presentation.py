@@ -23,11 +23,11 @@ BadgeKind = Literal["real", "cached", "estimate", "ai_notes", "demo"]
 
 DEMO_PRICE_TEXT = "Sample data (not a real price)"
 _BADGES: dict[str, tuple[BadgeKind, str]] = {
-    Provenance.LIVE.value: ("real", "Live data"),
-    Provenance.CACHED_LIVE.value: ("cached", "Real data (saved copy)"),
+    Provenance.LIVE.value: ("real", "Live"),
+    Provenance.CACHED_LIVE.value: ("cached", "Live · saved"),
     Provenance.ESTIMATED.value: ("estimate", "Estimate"),
     "model_knowledge": ("ai_notes", "AI notes (unverified)"),
-    Provenance.DEMO.value: ("demo", "Sample data"),
+    Provenance.DEMO.value: ("demo", "Sample"),
 }
 
 

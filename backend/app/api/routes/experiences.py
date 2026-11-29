@@ -15,6 +15,7 @@ from app.core.exceptions import NotFound, ServiceUnavailable
 from app.models import TravelExperience, User
 from app.schemas.experiences import ExperienceIn, ExperienceOut, ResearchOut, destination_key
 from app.services.auth import AuthContext
+from app.services.destinations import picture, related_picture
 from app.services.images.wikipedia import PlaceImage
 from app.services.research import local_research
 
@@ -89,3 +90,20 @@ async def place_images(request: Request, name: Annotated[list[str], Query(min_le
     images = request.app.state.images
     await request.app.state.rate_limiter.check(f"images:{ctx.user.id}", limit=60, window_seconds=3600)
     return await images.images([n[:120] for n in name])
+
+
+@router.get("/research/destination-image", response_model=PlaceImage | None)
+async def destination_image(request: Request, name: Annotated[str, Query(min_length=2, max_length=120)],
+                            near: Annotated[str | None, Query(max_length=80)] = None,
+                            hint: Annotated[str | None, Query(max_length=40)] = None,
+                            ctx: AuthContext = _ctx) -> PlaceImage | None:
+    """One picture for the place the traveller is planning (Wikipedia first, DuckDuckGo images as the fallback).
+
+    With `near` (the trip's destination) a picture is returned only if its source text is about that destination.
+    """
+    await request.app.state.rate_limiter.check(f"dest-img:{ctx.user.id}", limit=240, window_seconds=3600)
+    if near and near.strip():
+        return await related_picture(request.app.state.images, request.app.state.ddg_images, name.strip(), near.strip(),
+                                     (hint or "").strip())
+    return await picture(request.app.state.images, request.app.state.ddg_images, name.strip(),
+                         f"{name.strip()} India travel")

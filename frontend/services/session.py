@@ -9,6 +9,7 @@ from services.api_client import User
 
 _TOKEN, _USER, _PREVIEW = "tm_token", "tm_user", "tm_preview"
 _TRIP, _FLASH, _WIZARD, _NEXT = "tm_trip", "tm_flash", "tm_wizard", "tm_next"
+_DEST = "tm_destination"
 
 
 class Session:
@@ -65,6 +66,14 @@ class Session:
     @trip_id.setter
     def trip_id(self, value: str | None) -> None:
         self._s[_TRIP] = value
+
+    @property
+    def destination_slug(self) -> str | None:
+        return self._s.get(_DEST)
+
+    @destination_slug.setter
+    def destination_slug(self, value: str | None) -> None:
+        self._s[_DEST] = value
 
     @property
     def wizard(self) -> dict[str, Any]:

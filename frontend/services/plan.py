@@ -5,6 +5,7 @@ Defensive on purpose: a missing section is `None`/empty, never an exception, so 
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
@@ -46,6 +47,11 @@ class FlightRow:
     tags: list[str]
     minutes: int = 0
     sort_price: float = 0.0           # used only for ordering; never displayed
+
+    price_note: str = ""              # for example "round trip · 2 travellers"
+    cabin: str = ""                   # as the provider reported it, for example "Business"
+    from_place: str = ""              # take-off airport as the provider named it, for example "Indira Gandhi ... (DEL)"
+    to_place: str = ""                # landing airport
 
     @property
     def price_text(self) -> str:
@@ -92,6 +98,12 @@ def duration_text(minutes: int) -> str:
     return f"{minutes // 60} h {minutes % 60:02d} min"
 
 
+def airport_text(name: object, code: object) -> str:
+    """"Dabolim Airport (GOI)", whichever parts the provider gave."""
+    n, c = str(name or "").strip(), str(code or "").strip()
+    return f"{n} ({c})" if n and c else n or c
+
+
 def flight_rows(plan: Plan) -> list[FlightRow]:
     report = section(plan, "flights")
     if not report:
@@ -99,6 +111,8 @@ def flight_rows(plan: Plan) -> list[FlightRow]:
     tags: dict[str, list[str]] = {}
     for tag, number in (report.get("highlights") or {}).items():
         tags.setdefault(str(number), []).append(str(tag).replace("_", " "))
+    summary = flight_summary(plan, []) or {}
+    note = " · ".join(x for x in (summary.get("trip", "").lower(), summary.get("travellers", "")) if x)
     rows = []
     for option in report.get("options", []):
         dep, arr = parse_dt(option.get("departure_at")), parse_dt(option.get("arrival_at"))
@@ -109,8 +123,44 @@ def flight_rows(plan: Plan) -> list[FlightRow]:
             duration=duration_text(int(option.get("duration_minutes", 0))), stops=int(option.get("stops", 0)),
             price=price_display(option.get("price"), str(option.get("currency")), str(option.get("provenance"))),
             selected=number == plan.get("selected_flight"), tags=tags.get(number, []),
-            minutes=int(option.get("duration_minutes", 0)), sort_price=float(to_decimal(option.get("price")) or 0)))
+            minutes=int(option.get("duration_minutes", 0)), sort_price=float(to_decimal(option.get("price")) or 0),
+            price_note=note, cabin=str(option.get("cabin") or ""),
+            from_place=airport_text(option.get("from_airport"), option.get("from_code")),
+            to_place=airport_text(option.get("to_airport"), option.get("to_code"))))
     return rows
+
+
+CABIN_LABELS = {
+    "economy": "Economy", "premium_economy": "Premium economy", "business": "Business class", "first": "First class",
+}
+
+
+def flight_summary(plan: Plan, rows: list[FlightRow] | None = None) -> dict[str, str] | None:
+    """What the flight search was for, in plain words: route, round trip or one way, number of travellers, dates."""
+    report = section(plan, "flights")
+    if not report or not report.get("options"):
+        return None
+    req = plan.get("request") or {}
+    trip = {"round_trip": "Round trip", "one_way": "One way"}.get(str(report.get("trip_type")))
+    people = report.get("travellers")
+    out, back = parse_dt(report.get("depart_date")), parse_dt(report.get("return_date"))
+    dates = ""
+    if out:
+        dates = out.strftime("%d %b") + (f" to {back:%d %b}" if back else "")
+    rows = flight_rows(plan) if rows is None else rows
+    chosen_row = next((r for r in rows if r.selected), rows[0] if rows else None)
+    return {
+        "route": f"{req.get('origin') or 'Your city'} to {req.get('destination') or 'destination'}",
+        "from_place": chosen_row.from_place if chosen_row else "",
+        "to_place": chosen_row.to_place if chosen_row else "",
+        "cabin": CABIN_LABELS.get(str(report.get("travel_class")), ""),
+        "trip": trip or "", "travellers": (f"{people} traveller{'s' if people != 1 else ''}" if people else ""),
+        "dates": dates,
+        "scope": (f"Prices are for the whole {trip.lower()} search" + (f" for {people} traveller"
+                  f"{'s' if people != 1 else ''}" if people else "") + ", as quoted by the flight provider. "
+                  "The final fare is confirmed when you book.") if trip else
+                 "Prices are as quoted by the flight provider. The final fare is confirmed when you book.",
+    }
 
 
 def hotel_rows(plan: Plan) -> list[HotelRow]:
@@ -159,13 +209,39 @@ def itinerary_days(plan: Plan) -> list[dict[str, Any]]:
     return days
 
 
+_PROVIDER_BASIS = re.compile(r"^provider price for the searched party \(.*\)$")
+_HOTEL_BASIS = re.compile(r"^([\d.]+) (\w+) x (\d+) nights \(.*\)$")
+_MEDIAN_BASIS = re.compile(r"^Median ([\d.]+) (\w+) per person per day from (\d+) web figures x (\d+) x (\d+) days"
+                           r"(?: \((.*?)\))?; estimated from public web pages, not a quote$")
+_PLACEHOLDER_BASIS = re.compile(r"^PLACEHOLDER allowance ([\d.]+) (\w+) per person per day x (\d+) x (\d+) days")
+_PERCENT_BASIS = re.compile(r"^(\d+)% of the lines above$")
+
+
+def plain_basis(basis: str) -> str:
+    """How a budget line was worked out, in everyday words and without provider names."""
+    if _PROVIDER_BASIS.match(basis):
+        return "Live price found today for your travellers."
+    if m := _HOTEL_BASIS.match(basis):
+        return f"{m.group(1)} {m.group(2)} per night for {m.group(3)} nights. Live price found today."
+    if m := _MEDIAN_BASIS.match(basis):
+        extra = f" ({m.group(6)})" if m.group(6) else ""
+        return (f"About {m.group(1)} {m.group(2)} per person per day, a typical price from {m.group(3)} pages online, "
+                f"for {m.group(4)} travellers over {m.group(5)} days{extra}. An estimate, not a quote.")
+    if m := _PLACEHOLDER_BASIS.match(basis):
+        return (f"No prices were found online, so this is only a rough allowance of {m.group(1)} {m.group(2)} "
+                f"per person per day for {m.group(3)} travellers over {m.group(4)} days.")
+    if m := _PERCENT_BASIS.match(basis):
+        return f"A safety margin of {m.group(1)}% on top of the costs above, for things you did not plan."
+    return basis
+
+
 def budget_lines(plan: Plan) -> list[dict[str, Any]]:
     budget = section(plan, "budget")
     if not budget:
         return []
     currency = str(budget.get("currency"))
-    return [{**line, "display": price_display(line.get("amount"), currency, str(line.get("provenance")))}
-            for line in budget.get("lines", [])]
+    return [{**line, "display": price_display(line.get("amount"), currency, str(line.get("provenance"))),
+             "plain": plain_basis(str(line.get("basis") or ""))} for line in budget.get("lines", [])]
 
 
 WEATHER_LABELS = {"forecast": "Forecast", "climate_normal": "Typical for this time of year (not a forecast)"}
@@ -191,6 +267,16 @@ def source_badges(plan: Plan) -> list[dict[str, str]]:
         area = str(source.get("area")).replace("_", " ").capitalize()
         out.append({"area": area, "provider": str(source.get("provider")), "kind": badge.kind,
                     "label": badge.label, "attribution": source.get("attribution") or ""})
+    return out
+
+
+def source_lines(plan: Plan) -> list[dict[str, str]]:
+    """Where each part of the plan came from, for the quiet 'Source from' block. Attribution text wins over the raw
+    provider id because some licences (Open-Meteo, OpenStreetMap) require it to be shown."""
+    out = []
+    for src in source_badges(plan):
+        text = src["attribution"] or src["provider"].replace("_", " ")
+        out.append({"area": src["area"], "text": f"{text} ({src['label'].lower()})"})
     return out
 
 
@@ -240,23 +326,85 @@ ISSUE_HELP = {
     "DEMO_DATA": ("Some data is sample data, not live.",
                   "Turn on the real providers (SerpApi keys for flights and hotels) and plan again."),
     "STALE_DATA": ("Prices are more than 24 hours old.", "Plan again to fetch fresh prices."),
+    "DAY_TRAVEL_TOO_LONG": ("One day has too much travelling between stops.",
+                            "Move some places to another day, or pick places closer together, then plan again."),
+    "HEAVY_TRAVEL_DAY": ("One day involves a lot of travelling.", "Fine if you like a full day; otherwise plan again."),
+    "ZIGZAG_ROUTE": ("The route on one day goes back and forth.",
+                     "Visiting the stops in the order shown below saves distance. Plan again to get a tidier route."),
+    "GEO_SPREAD": ("Some places are far from the rest of the trip.",
+                   "They may need a separate day trip. Remove them or plan again."),
+    "NO_BUDGET_GIVEN": ("You did not set a budget, so cost was not compared.",
+                        "Add a budget to the trip if you want the plan checked against it."),
+    "UNVERIFIED_RESEARCH": ("The destination notes have no web sources yet.",
+                            "They are the assistant's general knowledge. Check key facts before you travel."),
     "NOT_A_FORECAST": ("Weather shows climate averages, not a forecast.",
                        "Forecasts only exist for dates within about two weeks."),
 }
 
 
-def review_summary(review: dict[str, Any] | None) -> dict[str, Any]:
+_GENERIC_CODES = {"NO_BUDGET_GIVEN", "UNVERIFIED_RESEARCH", "NOT_A_FORECAST", "STALE_DATA", "DEMO_DATA"}
+_PLACE_ID = re.compile(r"\bgm-[A-Za-z0-9_-]+|\bosm-[a-z]+-\d+|\bdemo-[a-z0-9-]+")
+
+
+def readable(text: str, places: dict[str, dict[str, Any]]) -> str:
+    """Replace internal place ids with the place names so notes read like a person wrote them."""
+    return _PLACE_ID.sub(lambda m: str((places.get(m.group(0)) or {}).get("name") or "a nearby place"), text)
+
+
+def _hours(minutes: int) -> str:
+    h, m = divmod(minutes, 60)
+    return f"{h} h {m} min" if h and m else (f"{h} h" if h else f"{m} min")
+
+
+def plain_detail(code: str, message: str, places: dict[str, dict[str, Any]]) -> str:
+    """Say what a check found in everyday words. Falls back to the original sentence."""
+    text = readable(message, places)
+    if m := re.search(r"about (\d+) min of travel", text):
+        return f"You spend about {_hours(int(m.group(1)))} travelling between stops on this day."
+    if m := re.search(r"covers ([\d.]+) km but ([\d.]+) km is enough; visiting in the order (.+) avoids backtracking",
+                      text):
+        return (f"The route is {m.group(1)} km, but it could be only {m.group(2)} km. "
+                f"A better order: {m.group(3).replace(' -> ', ' → ')}.")
+    if m := re.search(r"more than (\d+) km from the others: (.+)$", text):
+        names = [n.strip() for n in m.group(2).split(",")]
+        joined = " and ".join(names) if len(names) <= 2 else ", ".join(names[:-1]) + " and " + names[-1]
+        return f"{joined} {'is' if len(names) == 1 else 'are'} more than {m.group(1)} km from the other places."
+    return text
+
+
+def review_summary(review: dict[str, Any] | None, plan: Plan | None = None) -> dict[str, Any]:
     """Turn the Critic's report into a headline, an explanation and per-issue 'what it means / what to do'."""
     review = review or {}
     verdict = str(review.get("verdict") or "n/a")
     headline, explanation = VERDICT_TEXT.get(verdict, ("Not reviewed", "This plan has no review result."))
+    notes = [i for i in review.get("issues") or [] if str(i.get("severity")) in ("warning", "info")]
+    if verdict == "approve" and notes:
+        headline = "Approved, with a few tips"
+        explanation = ("The plan passed every required check. The notes below are tips to make the trip smoother, "
+                       "not problems.")
     items = []
+    places = place_index(plan) if plan else {}
     for issue in review.get("issues") or []:
         code = str(issue.get("code") or "")
-        meaning, fix = ISSUE_HELP.get(code, (str(issue.get("message") or code), ""))
+        message = plain_detail(code, str(issue.get("message") or ""), places)
+        day = issue.get("day")
+        meaning, fix = ISSUE_HELP.get(code, (message or code, ""))
+        detail = "" if meaning == message or code in _GENERIC_CODES else (f"Day {day}: " if day else "") + message
         items.append({"severity": str(issue.get("severity") or "info"), "code": code, "meaning": meaning,
-                      "detail": str(issue.get("message") or ""), "fix": fix})
+                      "detail": detail, "fix": fix})
     order = {"error": 0, "warning": 1}
     items.sort(key=lambda i: order.get(i["severity"], 2))
     return {"verdict": verdict, "headline": headline, "explanation": explanation, "items": items,
             "checks": [str(c) for c in review.get("checks_run") or []]}
+
+
+CATEGORY_TITLES = {"flights": ("Flights", "plane"), "hotel": ("Hotel stay", "bed"), "hotels": ("Hotel stay", "bed"),
+                   "food": ("Food", "fork"), "activities": ("Activities and tickets", "ticket"),
+                   "local_transport": ("Getting around", "bus"), "transport": ("Getting around", "bus"),
+                   "contingency": ("Safety margin", "umbrella")}
+
+
+def category_title(category: str, fallback: str) -> tuple[str, str, str]:
+    """(title, icon, subtitle) for a budget line: a plain category name, with the specific item as the subtitle."""
+    title, icon = CATEGORY_TITLES.get(category, (fallback, "wallet"))
+    return title, icon, ("" if fallback == title else fallback)

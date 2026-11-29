@@ -30,8 +30,10 @@ class TravelRequest(Frozen):
     end_date: date | None
     travelers: int = Field(1, ge=1, le=20)
     budget_total: Decimal | None = None
-    currency: str = Field("USD", pattern=r"^[A-Z]{3}$")
+    currency: str = Field("INR", pattern=r"^[A-Z]{3}$")
     interests: list[str] = Field(default_factory=list)
+    travel_class: str = Field("economy", pattern=r"^(economy|premium_economy|business|first)$")
+    trip_type: str = Field("round_trip", pattern=r"^(round_trip|one_way)$")
 
     @property
     def nights(self) -> int | None:
@@ -75,6 +77,12 @@ class FlightReport(Frozen):
     price_max: Decimal | None
     booking_links: list[str]                    # only links a provider really returned
     notes: list[str]
+    # What was searched, so the page can say it plainly (None on plans saved before these fields existed).
+    trip_type: str | None = None                # "round_trip" | "one_way"
+    travel_class: str | None = None             # the cabin that was searched
+    travellers: int | None = None
+    depart_date: date | None = None
+    return_date: date | None = None
 
 
 class RatedHotel(Frozen):

@@ -5,6 +5,7 @@ Run with:  uvicorn app.main:create_app --factory
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -13,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
 from app import __version__
-from app.api.routes import admin, auth, experiences, health, runs, trips
+from app.api.routes import admin, assistant, auth, destinations, experiences, health, india, runs, trips
 from app.core.config import Settings, get_settings
 from app.core.error_handlers import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
@@ -25,14 +26,27 @@ from app.middleware.request_context import RequestContextMiddleware, SecurityHea
 from app.observability import configure_tracing, get_tracing
 from app.services.auth import AuthService
 from app.services.cache import RedisCache
+from app.services.destinations import destination_cards
 from app.services.email import LogOnlyEmailSender
 from app.services.external import ExternalApiClient
+from app.services.geocoding.chain import ChainedGeocoder
+from app.services.geocoding.nominatim import NominatimGeocoder
+from app.services.geocoding.open_meteo import OpenMeteoGeocoder
+from app.services.images.ddg import DuckDuckGoImages
 from app.services.images.wikipedia import WikipediaImages
 from app.services.queue import ArqQueue
 from app.services.rate_limit import RateLimiter
 from app.services.registry import build_web_search
 
 logger = get_logger(__name__)
+
+
+async def _prewarm_ideas(app: FastAPI) -> None:
+    """Fetch the home-page pictures once at start-up so the first visitor does not wait for them."""
+    try:
+        await destination_cards(app.state.images, app.state.ddg_images)
+    except Exception:  # noqa: BLE001 - best effort
+        return
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -60,13 +74,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                           timeout_seconds=settings.provider_timeout_seconds, max_retries=1)
         app.state.web_search = build_web_search(settings, RedisCache(redis), search_client)
         app.state.images = WikipediaImages(search_client, RedisCache(redis))
+        app.state.ddg_images = DuckDuckGoImages(RedisCache(redis))
+        geo_cache = RedisCache(redis)
+        geo_clients = [ExternalApiClient("open-meteo-geocoding", user_agent=settings.nominatim_user_agent,
+                                         timeout_seconds=8, max_retries=0),
+                       ExternalApiClient("nominatim", user_agent=settings.nominatim_user_agent, timeout_seconds=8,
+                                         max_retries=0, min_interval_seconds=1.1)]
+        app.state.geocoder = ChainedGeocoder([OpenMeteoGeocoder(geo_clients[0], geo_cache),
+                                              NominatimGeocoder(geo_clients[1], geo_cache)])
         logger.info("app_started", environment=settings.environment, version=__version__)
+        prewarm = asyncio.create_task(_prewarm_ideas(app)) if settings.environment != "test" else None
         try:
             yield
         finally:
+            if prewarm is not None:
+                prewarm.cancel()
             await get_tracing().flush()
             await app.state.queue.aclose()
             await search_client.aclose()
+            for geo_client in geo_clients:
+                await geo_client.aclose()
             await redis.aclose()
             await engine.dispose()
             logger.info("app_stopped")
@@ -103,4 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(trips.router)
     app.include_router(runs.router)
     app.include_router(experiences.router)
+    app.include_router(india.router)
+    app.include_router(assistant.router)
+    app.include_router(destinations.router)
     return app

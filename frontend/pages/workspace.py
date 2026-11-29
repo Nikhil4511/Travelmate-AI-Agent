@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from components import shell, ui
+from components import pdf_button, pictures, shell, ui
 from components.plan_page import load_plan
 from components.trip_map import render_trip_map
 from services import plan as P
@@ -15,6 +15,7 @@ from utils.templates import macro
 
 POLL_SECONDS = 3
 session = Session()
+
 
 
 @st.fragment(run_every=POLL_SECONDS)
@@ -33,6 +34,7 @@ def follow(run_id: str) -> None:
 
 def start_button(label: str) -> None:
     if st.button(label, type="primary", key="start_run"):
+        st.session_state.pop(f"pdf_{session.trip_id}", None)        # a new plan needs a new PDF
         run = shell.call(lambda c: c.start_run(session.trip_id or ""))
         if run is not None:
             st.rerun()
@@ -62,6 +64,7 @@ def real_trip_controls() -> Run | None:
         st.stop()
     ui.page_title(f"Planning: {trip.title}", f"{trip.destination_name}, {trip.start_date:%d %b %Y} to "
                   f"{trip.end_date:%d %b %Y}")
+    pictures.hero(trip.destination_name, "Your trip")
     run = shell.call(lambda c: c.latest_run(trip.id))
     if run is None:
         ui.notice("info", "Not planned yet", "Start planning and the agents will research flights, hotels, "
@@ -83,14 +86,19 @@ def real_trip_controls() -> Run | None:
     return run
 
 
-run = None if session.preview else real_trip_controls()
+run = real_trip_controls()
 plan = load_plan()
 if plan is None:
     st.stop()
 
 req = plan.get("request") or {}
 if run is not None:
-    start_button("Plan again")
+    _again, _pdf, _ = st.columns([1, 1, 2])
+    with _again:
+        start_button("Plan again")
+    with _pdf:
+        pdf_button.render(session.trip_id or "", f"{req.get('origin') or 'trip'} to {req.get('destination') or ''}",
+                          key="ws_pdf", plan=plan)
 else:
     ui.page_title(f"Planning workspace: {req.get('destination', 'your trip')}", str(plan.get("summary", "")))
 ui.section_title("Day by day")
@@ -107,19 +115,14 @@ render_trip_map(plan, key="workspace", height=380)
 ui.section_title("What was prepared")
 ui.html(macro("agent_board", P.agent_board(plan)))
 
-ui.section_title("Where the data came from")
-for src in P.source_badges(plan):
-    st.markdown(f"**{md_escape(src['area'])}** · {md_escape(src['provider'])} · {md_escape(src['label'])}"
-                + (f" · _{md_escape(src['attribution'])}_" if src["attribution"] else ""))
-
 review = P.section(plan, "review") or {}
-summary = P.review_summary(review)
+summary = P.review_summary(review, plan)
 ui.section_title("Review verdict")
 ui.notice({"approve": "ok", "revise": "warn", "blocked": "error"}.get(summary["verdict"], "info"),
           summary["headline"], summary["explanation"])
 for item in summary["items"]:
-    ui.notice("error" if item["severity"] == "error" else "warn", item["meaning"],
-              (item["detail"] + (" What to do: " + item["fix"] if item["fix"] else "")).strip())
+    ui.html(macro("review_card", {"error": "error", "warning": "warn"}.get(item["severity"], "info"), item["meaning"],
+                  item["detail"], item["fix"]))
 if summary["checks"]:
     st.caption("Checks run: " + ", ".join(md_escape(c) for c in summary["checks"]))
 if plan.get("warnings"):
@@ -129,3 +132,5 @@ if plan.get("warnings"):
 ui.section_title("Next steps")
 for step in plan.get("next_steps", []):
     st.markdown(f"- {md_escape(str(step))}")
+
+ui.sources(P.source_lines(plan))

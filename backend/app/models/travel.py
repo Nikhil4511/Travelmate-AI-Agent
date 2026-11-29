@@ -70,7 +70,7 @@ class Trip(IdMixin, TimestampMixin, Base):
     adults: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     children: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     budget_total: Mapped[Decimal | None] = mapped_column(MONEY)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="USD", server_default="USD")
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="INR", server_default="USD")
     preferences: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft", server_default="draft")
 

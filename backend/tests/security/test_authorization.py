@@ -12,7 +12,7 @@ from tests.api_helpers import STRONG, make_api
 
 pytestmark = pytest.mark.integration
 
-TRIP = {"title": "Secret plans", "destination_name": "Kyoto", "start_date": str(date.today() + timedelta(days=20)),
+TRIP = {"title": "Secret plans", "destination_name": "Goa", "start_date": str(date.today() + timedelta(days=20)),
         "end_date": str(date.today() + timedelta(days=24)), "budget_total": "4000.00",
         "preferences": {"note": "private"}}
 GHOST = "00000000-0000-4000-8000-000000000000"
@@ -71,7 +71,7 @@ async def test_a_deleted_users_trips_are_gone_and_their_ids_stay_dead(api):
 
 # ------------------------------------------------------------------ every route is protected
 PUBLIC = {("POST", "/auth/register"), ("POST", "/auth/login"), ("POST", "/auth/password/forgot"),
-          ("POST", "/auth/password/reset"), ("GET", "/health"), ("GET", "/health/ready"),
+          ("POST", "/auth/password/reset"), ("GET", "/health"), ("GET", "/health/ready"), ("GET", "/india/check"), ("GET", "/destinations"), ("GET", "/destinations/pictures"),
           ("GET", "/docs"), ("GET", "/openapi.json"), ("GET", "/docs/oauth2-redirect")}
 
 

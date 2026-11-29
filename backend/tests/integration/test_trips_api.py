@@ -9,7 +9,7 @@ pytestmark = pytest.mark.integration
 
 TODAY = date.today()
 VALID = {
-    "title": "Lisbon in spring", "destination_name": "Lisbon", "origin": "Delhi",
+    "title": "Jaipur in spring", "destination_name": "Jaipur", "origin": "Delhi",
     "start_date": str(TODAY + timedelta(days=30)), "end_date": str(TODAY + timedelta(days=36)),
     "adults": 2, "children": 1, "budget_total": "2500.50", "currency": "EUR",
     "preferences": {"interests": ["food", "history"], "pace": "relaxed"},
@@ -33,7 +33,7 @@ async def test_optional_fields_can_be_skipped(api):
     res = await api.client.post("/trips", json=minimal, headers=h)
     assert res.status_code == 201
     body = res.json()
-    assert body["adults"] == 1 and body["children"] == 0 and body["budget_total"] is None and body["currency"] == "USD"
+    assert body["adults"] == 1 and body["children"] == 0 and body["budget_total"] is None and body["currency"] == "INR"
 
 
 @pytest.mark.parametrize("override", [
@@ -58,7 +58,7 @@ async def test_patch_changes_only_what_was_sent_and_revalidates_merged_dates(api
     h = await api.signed_in()
     trip = (await api.client.post("/trips", json=VALID, headers=h)).json()
     ok = await api.client.patch(f"/trips/{trip['id']}", json={"title": "Renamed", "adults": 3}, headers=h)
-    assert ok.status_code == 200 and ok.json()["title"] == "Renamed" and ok.json()["destination_name"] == "Lisbon"
+    assert ok.status_code == 200 and ok.json()["title"] == "Renamed" and ok.json()["destination_name"] == "Jaipur"
     # each field is valid alone, but moving the start past the existing end is invalid once merged
     moved = {"start_date": str(TODAY + timedelta(days=60))}
     bad = await api.client.patch(f"/trips/{trip['id']}", json=moved, headers=h)
@@ -82,7 +82,7 @@ async def test_duplicate_and_delete(api):
     trip = (await api.client.post("/trips", json=VALID, headers=h)).json()
     dup = await api.client.post(f"/trips/{trip['id']}/duplicate", headers=h)
     assert dup.status_code == 201 and dup.json()["id"] != trip["id"]
-    assert dup.json()["title"] == "Copy of Lisbon in spring" and dup.json()["status"] == "draft"
+    assert dup.json()["title"] == "Copy of Jaipur in spring" and dup.json()["status"] == "draft"
     assert (await api.client.delete(f"/trips/{trip['id']}", headers=h)).status_code == 204
     assert (await api.client.get(f"/trips/{trip['id']}", headers=h)).status_code == 404
     assert (await api.client.delete(f"/trips/{trip['id']}", headers=h)).status_code == 404

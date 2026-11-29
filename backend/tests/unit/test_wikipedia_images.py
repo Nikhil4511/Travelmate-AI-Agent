@@ -37,3 +37,13 @@ async def test_images_skip_failures_dedupe_and_cache():
     assert [i.name for i in out] == ["Lisbon"] and len(client.calls) == 2
     await svc.images(["Lisbon"])
     assert len(client.calls) == 2                      # served from cache
+
+
+def test_thumbnail_is_upscaled_and_the_small_one_kept_as_fallback() -> None:
+    from app.services.images.wikipedia import _parse
+
+    payload = {"type": "standard", "description": "State in India",
+               "thumbnail": {"source": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Goa.jpg/320px-Goa.jpg"},
+               "content_urls": {"desktop": {"page": "https://en.wikipedia.org/wiki/Goa"}}}
+    img = _parse("Goa", payload)
+    assert img is not None and "/960px-Goa.jpg" in img.image_url and "/320px-Goa.jpg" in img.fallback_url

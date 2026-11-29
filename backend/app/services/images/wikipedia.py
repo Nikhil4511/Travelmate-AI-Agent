@@ -26,6 +26,17 @@ class PlaceImage(BaseModel):
     page_url: str
     caption: str = ""
     credit: str = "Wikipedia (author and licence are listed on the linked page)"
+    fallback_url: str = ""          # a smaller version, used if the large one cannot be loaded
+    context: str = ""               # what the source says about the picture (to check it is about the right place)
+
+
+_WIDTH = re.compile(r"/(\d{2,4})px-")
+LARGE_WIDTH = 960
+
+
+def _large(src: str) -> str:
+    """Wikimedia serves a thumbnail at any standard width; the summary API only offers a small one (about 320px)."""
+    return _WIDTH.sub(f"/{LARGE_WIDTH}px-", src, count=1)
 
 
 def _parse(name: str, payload: Any) -> PlaceImage | None:
@@ -41,7 +52,9 @@ def _parse(name: str, payload: Any) -> PlaceImage | None:
         return None
     if urlsplit(src).scheme != "https" or urlsplit(src).netloc != IMAGE_HOST or not page.startswith("https://"):
         return None
-    return PlaceImage(name=name[:120], image_url=src, page_url=page, caption=description[:160])
+    context = " ".join(str(payload.get(k) or "") for k in ("title", "description", "extract"))[:700]
+    return PlaceImage(name=name[:120], image_url=_large(src), page_url=page, caption=description[:160],
+                      fallback_url=src, context=context)
 
 
 class WikipediaImages:
@@ -61,6 +74,9 @@ class WikipediaImages:
         image = _parse(name, payload)
         await self._cache.set(key, payload if image else {}, TTL_SECONDS)
         return image
+
+    async def one(self, name: str) -> PlaceImage | None:
+        return await self._one(name)
 
     async def images(self, names: list[str], *, limit: int = 6) -> list[PlaceImage]:
         unique = list({n.strip().lower(): n.strip() for n in reversed(names) if n.strip()}.values())[::-1][:limit]

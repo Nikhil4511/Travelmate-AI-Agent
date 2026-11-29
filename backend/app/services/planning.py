@@ -71,6 +71,13 @@ def request_text(trip: Trip) -> str:
     interests = [_one_line(str(i), 40) for i in raw[:12]] if isinstance(raw, list) else []
     if interests:
         text += f" Interests: {', '.join(interests)}."
+    if trip.currency != "INR":
+        text += f" Show prices in {trip.currency}."
+    if prefs.get("trip_type") == "one_way":
+        text += " Flight type: one way."
+    cabin = prefs.get("travel_class")
+    if cabin in ("economy", "premium_economy", "business", "first"):
+        text += f" Cabin class: {cabin.replace('_', ' ')}."
     if isinstance(prefs.get("pace"), str):
         text += f" Preferred pace: {prefs['pace'][:20]}."
     return text

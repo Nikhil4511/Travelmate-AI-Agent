@@ -172,6 +172,7 @@ class LLMGateway:
                 "llm_call_failed",
                 node=node, tier=tier, error_code=exc.error_code, attempts=attempts,
                 **(log_fields(cause) if cause else {}),
+                root_cause=_root_cause(cause),
             )
             raise
 
@@ -246,3 +247,14 @@ class LLMGateway:
         if response.additional_kwargs.get("refusal"):
             raise LLMContentFilter()
         return LLMResult(message_text(response), [usage])
+
+
+def _root_cause(exc: BaseException | None) -> str:
+    """Innermost exception as 'Type: short message' so a network failure says what actually broke (no payloads)."""
+    seen = 0
+    while exc is not None and seen < 8:
+        nxt = exc.__cause__ or exc.__context__
+        if nxt is None:
+            break
+        exc, seen = nxt, seen + 1
+    return f"{type(exc).__name__}: {str(exc)[:160]}" if exc is not None else ""

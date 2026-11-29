@@ -562,3 +562,127 @@ Phase 3 is finished in the sandbox and waits for the owner's review/commit appro
 - Map and day-by-day list now appear in the planning result, under the itinerary and on the Map page.
 - Verified: backend 806 passed, frontend 96 passed, ruff/mypy clean. NOT RUN: live SerpApi Maps, Overpass, OpenAI
   itinerary with the v2 prompt, Docker build.
+
+## Phase 19 - 3D landing UI, live-only labels, country airports, LLM root-cause logging
+- Frontend: layered CSS hero (original SVG art as CSS data URIs), glass header, theme-aware form fields (light/dark),
+  badges reduced to Live / Live · saved / Estimate / AI notes / Sample, provider attribution moved to a quiet sources block.
+- Flights: countries (France, Italy, ...) resolve to the main gateway airport; unknown places still fail clearly.
+- LLM gateway: `llm_call_failed` now carries `root_cause` (innermost exception type + short message).
+- Observed on the user's Docker: OpenAIConnectionError bursts in earlier runs; a direct POST from the worker later returned 200 in 1.5s (intermittent network).
+- NOT RUN: Docker build of this version, Windows, other pages' visual check in both themes, mobile width, live France plan after the airport fix.
+
+## Phase 20 - one-step planning (origin + destination only)
+- Flights: any city name resolves to the nearest airports (offline `airportsdata` table + the existing geocoder, within 250 km);
+  up to 3 airport pairs are tried until one returns fares. The airport code is shown on each result.
+- Landing form and wizard step 1 now offer "Plan trip" / "Plan my whole trip": trip is saved with defaults
+  (2 adults, INR, no budget) and planning starts at once; hotels, itinerary and map come from the planner.
+- Checks are never bypassed: the critic still decides the verdict. With no budget set, the budget check is informational.
+- NOT RUN: live flow on Docker/Windows, live SerpApi for a nearest-airport city, mobile width, other pages in dark mode.
+
+## Phase 21 - India-only product, editorial home, chat that plans trips
+- `services/india.py`: offline Indian/foreign place lists plus the geocoder's country code; foreign origin/destination is
+  refused with "I plan trips in India only." and Indian places with a similar feel (Paris -> Pondicherry, Switzerland ->
+  Kashmir/Manali, Maldives -> Andaman/Lakshadweep). Enforced in `POST /trips`; public `GET /india/check` for the landing page.
+  Existing tests moved from Lisbon/Kyoto to Jaipur/Goa.
+- Home page: image-led "Trip ideas across India" cards (12 destinations, original text), category filter, destination story
+  page, Build-a-trip buttons. Pictures: Wikipedia first, DuckDuckGo image search as fallback; each shows its credit and source link.
+  Layout follows the structure of an editorial tourism site; no text, images or branding were copied.
+- `POST /assistant`: "plan a trip kanpur to Goa for 4 days" (English/Hinglish) creates the trip (2 adults, INR, no budget,
+  ~30 days ahead) and queues planning; other India questions go to the LLM with web results; foreign places are refused.
+- Header: key pages plus a "More" menu; category pills and form fields follow light/dark.
+- NOT RUN: DuckDuckGo/Wikipedia image calls live, the assistant with a real OpenAI model, Docker build (the user's Docker has
+  no outbound network at the moment), Windows, mobile width, itinerary/budget/explore pages in dark mode.
+
+## Phase 22 - readable review notes, colour system, simpler chat box
+- Review notes: internal place ids (gm-ChIJ...) are replaced by place names; every check has a plain "what it means / what to do"
+  line (travel time, zig-zag route, far-apart places, no budget, no sources); generic info notes no longer repeat themselves.
+- UI: sky-blue / blue / green palette, gradient header bar, coloured category chips and theme tiles, photo-first cards using `<img>`
+  (reliable for Read more and the planning page), stats band, India-focused copy.
+- Chat input is one rounded pill; messages up to 4000 characters (frontend, assistant, trip chat).
+- Layout follows the structure of public trip-idea sites in general; MakeMyTrip's page could not be fetched (robots.txt), so it
+  was not inspected and nothing was copied.
+- NOT RUN: real photos from Wikipedia/DuckDuckGo, signed-in pages' header in a browser, mobile width, Docker build.
+
+## Phase 23 - icon-tab header
+- Header is now a slim gradient brand bar plus a strip of icon-over-label tabs (own line icons as CSS-mask data URIs, no
+  third-party artwork), with hover hop, press feedback, active-tab underline and page fade-in; less-used pages sit under More.
+- NOT RUN: signed-in header in a real session, mobile width.
+
+## Phase 24 - bug fix: "Goa" resolved to Genoa; readable review and budget; fast photos; travel backdrop
+- BUG (found from a user screenshot: Delhi to Goa flight at 2,019 USD): a 3-letter place name was treated as an IATA code,
+  so "Goa" searched GOA (Genoa, Italy) and "Leh" searched LEH (Le Havre). Place names in the table now win over codes.
+- Review notes: separate title / detail / "What to do" lines; "Approved, with a few tips" when only tips remain.
+- Budget: summary card (total, travellers, days, budget meter), one row per cost with a plain name, icon, Live/Estimate chip;
+  default currency is now INR; "How to read this page" box.
+- Photos: downloaded on the Streamlit server in background threads (public https hosts only, redirects checked), cached a day,
+  prefetched when a trip is created, shown with a shimmer placeholder then a fade-in; no broken-image icons. Wikipedia
+  thumbnails requested at 960px with the small one as fallback.
+- Dashboard: inline plan form, photo idea cards, travel tips; every page has a mountains/hills/sea backdrop.
+- NOT RUN: real Wikipedia/DuckDuckGo downloads, a real SerpApi call after the airport fix, Docker, Windows, mobile width.
+
+## Phase 25 - white panels removed, active tab, plain flight facts, no sample entry points
+- Light theme: cards, forms, bordered boxes, expanders, chat messages, fields and the assistant typing bar use a sky-blue/green
+  tint or are see-through; labels, tabs and buttons are bold; normal buttons are tinted pills (primary stays green to blue).
+- Header: the open section is a filled green-blue pill (the tab key is `tabon_<n>` for the current page, `tab_<n>` otherwise).
+- Dashboard: the "New trip" form no longer overlaps its heading; "Plan with chat" is one button, "Plan your trip".
+- Wizard steps have no numbers. Photos fill a fixed frame (cover, centred) in the hero and in st.image.
+- Real only: removed every "sample trip" button/notice from the pages (landing, dashboard, plan pages, gate, chat, explorer,
+  workspace). The bundled sample plan remains only as a test fixture (tm_preview session key, not reachable from the UI).
+  Landing stats are counted from the real destination list. Booking/payment stays a demo, labelled as such.
+- Flights: FlightReport now records trip_type, travellers, depart_date, return_date (None for older plans). The page shows
+  route + "Round trip"/"One way" + "N travellers" + dates, and each price carries "round trip · N travellers".
+  The flight search is a round trip whenever the trip has an end date; children are not passed to the provider yet.
+  NOT CONFIRMED: whether the provider's price is per person or for all travellers (flight_price_probe.py output still needed),
+  so the page says "as quoted by the flight provider" instead of claiming one.
+- NOT RUN: the signed-in dashboard/saved-trips/itinerary/budget pages in a real session, mobile width, Docker, a live flight call.
+
+## Phase 26 - follow-up fixes from screenshots
+- Landing: the search bar sits below the hero (no overlap) and its inner form has no second border.
+- Budget pie: light sky-blue slices on a transparent background; title and legend follow the theme.
+- Dashboard: each upcoming trip is one clickable card (the card is the button); the separate "Open ..." buttons are gone.
+- NOT RUN: a real signed-in dashboard with real trips (checked with a harness that draws the same card buttons).
+
+## Phase 27 - flight cabin class
+- Choose Economy / Premium economy / Business / First: "Flight class" in the New trip wizard (Preferences step, saved as
+  trip.preferences.travel_class) or in chat ("plan a trip from Kanpur to Goa in business class"). Default is Economy.
+- The class goes to SerpApi google_flights as `travel_class` 1-4 and is part of the cache key. Each flight shows the cabin Google
+  reported (None when it did not say, then nothing is shown). The summary card shows the class that was searched.
+- The coordinator reads the cabin from our own "Cabin class: ..." line or from plain words; "business trip" is not a cabin.
+- NOT RUN: a real SerpApi call with travel_class (parameter name and values follow SerpApi's documented google_flights API).
+- Not done: a cabin picker on the short home/dashboard form (use the wizard or chat); changing the cabin of an already-planned trip.
+
+## Phase 28 - PDF export of a trip
+- `frontend/services/pdf.py` (fpdf2, built-in fonts, no font files) builds the PDF from the same plan JSON the pages use:
+  route, dates, travellers, flights (cabin, round trip/one way, price with Live/Estimate wording), hotel, day-by-day with notes,
+  budget lines and total, "Good to know" tips, sources. Missing sections are left out; nothing is invented.
+- "PDF" on Saved trips and on the Planning page builds it on click, then shows "Download PDF". The cached PDF is dropped on "Plan again".
+- Limits: text is reduced to Latin-1 (Rs for the rupee sign; non-Latin text becomes ?). No map image in the PDF.
+- NOT RUN: the buttons in a real signed-in session; the PDF was rendered to an image from the bundled sample plan and read.
+
+## Phase 29 - rupees only
+- India-only product, so every amount is INR: the wizard has no currency picker ("Total budget in rupees"), trips and the
+  Coordinator default to INR, and a different currency in a chat request is ignored with a visible assumption.
+- Not done: converting an amount typed in another currency (it is read as rupees).
+
+## Phase 30 - currencies, one way / round trip, passengers, PDF feedback, Explore photos, guide
+- Currency: INR stays the default. The currency can be INR, NPR, BDT, LKR, BTN, PKR or MVR (quick forms, wizard, chat is INR).
+  Frankfurter (ECB) has none of the neighbours, so a second real source, open.er-api.com (ExchangeRateApiConverter), is tried
+  after it (FallbackConverter); a failure is "not converted", never a guess. NOT RUN live (no internet here): unit-tested with fixtures.
+- Flights: Round trip or One way, from the quick forms, the wizard and chat ("one way"). TravelRequest.trip_type; one way sends no
+  return date to the provider. Class and trip type, travellers and currency are shown above the quick form.
+- Budget: a "Budget for N travellers" badge, "about X per person", and the plan's `travelers` is now read correctly (the page used
+  keys that did not exist, so it always said 1 traveller). PDF budget heading says the same.
+- PDF: "Making your PDF" spinner, "PDF is ready", a Download button, then a toast and "Downloaded: <file>" after the click.
+  The browser decides where the file goes; the app can only say the download started.
+- Explore: every attraction, hidden gem, best-season and cultural note has its own photo found from its text + destination
+  (Wikipedia, then image search), downloaded in the background; no photo = no image. NOT RUN: real photo downloads.
+- New "How to plan" page: 4 ways to start (quick form, chat, custom trip, ideas), what happens after Plan, what each choice means.
+
+- Follow-up: the PDF button is now one small button (PDF -> Download -> Downloaded) with a toast; the earlier success boxes broke into vertical text in the narrow Saved trips column.
+
+## Phase 31 - Explore relevance, airports, radios, header tagline
+- Explore pictures accepted only when their source text contains every word of the destination (`about()`); DuckDuckGo results filtered the same way; no photo is better than an unrelated one. Each note now has a "Read more" DuckDuckGo search link; unrelated sections removed.
+- Flights show take-off and landing airport names/codes (SerpApi `departure_airport`/`arrival_airport`); older saved plans need a fresh plan to show them. Only display, no airport picker.
+- Flights radio (round trip / one way) restyled as clear filled circles; header shows "Plan your trip in India".
+- Verified: backend 870 passed, frontend 115 passed, ruff clean, screenshots of new-trip preferences + header.
+- NOT RUN: real photo relevance with live DuckDuckGo/Wikipedia; live SerpApi airport fields; mobile width.

@@ -18,7 +18,8 @@ def run(path: str, *, preview: bool = False) -> AppTest:
 
 
 def text(at: AppTest) -> str:
-    return "\n".join(str(m.value) for m in at.markdown)
+    html_bodies = [str(getattr(e.proto, "body", "")) for e in at.get("html")]
+    return "\n".join([str(m.value) for m in at.markdown] + html_bodies)
 
 
 def test_router_shows_landing_to_visitors() -> None:
@@ -52,9 +53,11 @@ def test_flights_hide_demo_prices() -> None:
     assert "700" not in text(at).replace("2027", "")
 
 
-def test_chat_input_is_disabled() -> None:
-    at = run("pages/chat.py", preview=True)
-    assert at.chat_input[0].disabled
+def test_no_page_offers_a_sample_trip() -> None:
+    at = run("pages/landing.py")
+    assert not at.exception
+    assert all("sample" not in str(b.label).lower() for b in at.button)
+    assert "sample" not in text(at).lower()
 
 
 @pytest.mark.parametrize("page", ["dashboard", "create_trip", "saved_trips", "profile", "admin"])
@@ -83,3 +86,9 @@ def test_community_page_renders_for_visitors_without_posting() -> None:
     assert not at.exception, [e.value for e in at.exception]
     assert "Community" in text(at) or any("Community" in str(h.value) for h in at.get("html"))
     assert not at.button  # no post form for signed-out visitors
+
+
+def test_guide_page_explains_the_ways_to_plan() -> None:
+    at = run("pages/guide.py")
+    assert not at.exception
+    assert "4 ways to start" in text(at) and "Round trip" in text(at)

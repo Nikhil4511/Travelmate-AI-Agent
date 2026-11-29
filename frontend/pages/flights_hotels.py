@@ -21,6 +21,9 @@ with tab_f:
     if not flights:
         st.info("No flights in this plan.")
     else:
+        summary = P.flight_summary(plan)
+        if summary:
+            ui.html(macro("flight_summary", summary))
         order = st.selectbox("Sort by", ["Planner's order", "Price", "Shortest", "Fewest stops"], key="f_sort")
         nonstop = st.checkbox("Non-stop only", key="f_nonstop")
         rows = [f for f in flights if not nonstop or f.stops == 0]

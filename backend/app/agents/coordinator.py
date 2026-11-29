@@ -6,6 +6,7 @@ plain Python from the extracted values, so a model that claims "nothing is missi
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -17,9 +18,39 @@ from app.schemas.intent import TripIntent
 
 AGENT = "coordinator"
 MAX_INPUT_CHARS = 4_000
+_CABINS = (
+    ("premium_economy", re.compile(r"premium[\s-]*economy", re.I)),
+    ("business", re.compile(r"business[\s-]*class|cabin class:\s*business", re.I)),
+    ("first", re.compile(r"first[\s-]*class|cabin class:\s*first", re.I)),
+    ("economy", re.compile(r"economy", re.I)),
+)
+
+
+_ONE_WAY = re.compile(r"one[\s-]*way|single\s+journey|flight type:\s*one way", re.I)
+_PRICES_IN = re.compile(r"(?i:show prices in) ([A-Z]{3})\b")
+
+
+def trip_type_from_text(text: str) -> str:
+    """"one way" when the traveller asked for it (or our own "Flight type: one way." line); otherwise round trip."""
+    return "one_way" if _ONE_WAY.search(text) else "round_trip"
+
+
+def currency_from_text(text: str) -> str | None:
+    """The currency we set ourselves with "Show prices in NPR."; None when absent or not one of the supported ones."""
+    match = _PRICES_IN.search(text)
+    return match.group(1) if match and match.group(1) in CURRENCIES else None
+
+
+def cabin_from_text(text: str) -> str:
+    """Cabin the traveller asked for ("business class", or our own "Cabin class: business." line); economy if none."""
+    for name, pattern in _CABINS:
+        if pattern.search(text):
+            return name
+    return "economy"
 MAX_TRIP_DAYS = 90
 MAX_DAYS_AHEAD = 3 * 365
-DEFAULT_CURRENCY = "USD"
+DEFAULT_CURRENCY = "INR"      # India-only product: rupees unless the traveller picks a neighbouring country's currency
+CURRENCIES = ("INR", "USD", "EUR", "NPR", "BDT", "LKR", "BTN", "PKR", "MVR")
 
 QUESTIONS = {
     "destination": "Where would you like to go?",
@@ -66,10 +97,11 @@ def finalize(intent: TripIntent, today: date) -> CoordinatorOutput:
     if travelers is None:
         travelers = 1
         assumptions.append("Assuming 1 traveller (none was stated).")
-    currency = intent.currency
-    if currency is None:
-        currency = DEFAULT_CURRENCY
-        assumptions.append(f"Assuming {DEFAULT_CURRENCY} as the currency (none was stated).")
+    currency = intent.currency if intent.currency in CURRENCIES else DEFAULT_CURRENCY
+    if intent.currency is None:
+        assumptions.append(f"Showing prices in {DEFAULT_CURRENCY} (Indian rupees).")
+    elif intent.currency not in CURRENCIES:
+        assumptions.append("Prices are shown in Indian rupees (INR); the other currency in your request was not used.")
     if intent.budget_total is None:
         assumptions.append("No budget was given, so costs will not be compared with a budget.")
 
@@ -96,6 +128,11 @@ async def run_coordinator_agent(
             node=AGENT, budget=budget,
         )
         output = finalize(result.data, today)
+        update: dict[str, str] = {"travel_class": cabin_from_text(text), "trip_type": trip_type_from_text(text)}
+        if (chosen := currency_from_text(text)) is not None:
+            update["currency"] = chosen
+        request = output.request.model_copy(update=update)
+        output = output.model_copy(update={"request": request})
         status = AgentStatus.OK if output.ready else AgentStatus.NEEDS_INPUT
         return AgentResult(run=AgentRun(AGENT, status, 0), data=output, usages=result.usages)
 

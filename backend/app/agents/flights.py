@@ -22,7 +22,9 @@ async def run_flight_agent(provider: FlightProvider, request: TravelRequest) -> 
             return needs_input(AGENT, [n for n, v in (("origin", origin), ("destination", destination),
                                                       ("departure date", depart)) if not v])
         query = FlightQuery(origin=origin, destination=destination, depart_date=depart,
-                            return_date=request.end_date, adults=request.travelers, currency=request.currency)
+                            return_date=request.end_date if request.trip_type == "round_trip" else None,
+                            adults=request.travelers, currency=request.currency,
+                            travel_class=request.travel_class)
         result = await provider.search(query)
         if result.status is ResultStatus.FAILED:
             return failed(AGENT, result.error or "Flight search failed.", "provider_error")
@@ -48,6 +50,8 @@ async def run_flight_agent(provider: FlightProvider, request: TravelRequest) -> 
             highlights=highlights, airlines=sorted({o.airline for o in options}),
             price_min=options[0].price if priced else None, price_max=options[-1].price if priced else None,
             booking_links=links, notes=notes,
+            trip_type="round_trip" if query.return_date else "one_way", travel_class=query.travel_class,
+            travellers=query.adults + query.children, depart_date=query.depart_date, return_date=query.return_date,
         )
         return ok(AGENT, report, warnings=[result.disclaimer] if result.disclaimer else [])
 

@@ -20,7 +20,8 @@ from app.schemas.provider import Provenance, ProviderCapabilities, ProviderResul
 from app.schemas.travel import FlightOption, FlightQuery
 from app.services.cache import JsonCache
 from app.services.external import ExternalApiClient
-from app.services.flights.airports import resolve_airport
+from app.services.flights.airports import nearest_airports, resolve_airport
+from app.services.geocoding.base import Geocoder
 from app.services.serpapi import SEARCH_URL, check_payload, money
 
 logger = get_logger(__name__)
@@ -37,6 +38,23 @@ def _when(value: Any) -> datetime:
         return datetime.fromisoformat(str(value))
     except ValueError:
         raise ProviderSchemaError() from None
+
+
+CLASS_CODES = {"economy": 1, "premium_economy": 2, "business": 3, "first": 4}
+
+
+def _cabin(segments: list[dict[str, Any]]) -> str | None:
+    """The cabin Google reports for the flight. When the legs differ, the lowest one is what you can count on."""
+    seen = [str(s.get("travel_class")).strip() for s in segments if s.get("travel_class")]
+    if not seen:
+        return None
+    order = ["Economy", "Premium Economy", "Business", "First"]
+    return min(seen, key=lambda c: order.index(c) if c in order else 99)
+
+
+def _text(value: Any) -> str | None:
+    text = str(value).strip() if value else ""
+    return text[:120] or None
 
 
 def parse_flights(payload: Any, query: FlightQuery) -> list[dict[str, Any]]:
@@ -60,6 +78,11 @@ def parse_flights(payload: Any, query: FlightQuery) -> list[dict[str, Any]]:
                 "departs": _when(first["departure_airport"]["time"]).isoformat(),
                 "arrives": _when(last["arrival_airport"]["time"]).isoformat(),
                 "minutes": minutes, "stops": len(segments) - 1, "price": str(price),
+                "cabin": _cabin(segments),
+                "from_airport": _text(first["departure_airport"].get("name")),
+                "from_code": _text(first["departure_airport"].get("id")),
+                "to_airport": _text(last["arrival_airport"].get("name")),
+                "to_code": _text(last["arrival_airport"].get("id")),
             })
     except (KeyError, TypeError, ValueError, AttributeError):
         raise ProviderSchemaError() from None
@@ -71,19 +94,46 @@ class SerpApiFlightProvider:
     capabilities = ProviderCapabilities(has_live_prices=True)
 
     def __init__(self, client: ExternalApiClient, cache: JsonCache, api_key: SecretStr, *,
-                 url: str = SEARCH_URL) -> None:
+                 url: str = SEARCH_URL, geocoder: Geocoder | None = None) -> None:
         self._client, self._cache, self._key, self._url = client, cache, api_key, url
+        self._geocoder = geocoder
+
+    async def _candidates(self, place: str) -> list[str]:
+        """Airport codes to try for a free-text place: the curated table, else the nearest airports by geocoding."""
+        known = resolve_airport(place)
+        if known is not None:
+            return [known]
+        if self._geocoder is None:
+            return []
+        try:
+            geo = await self._geocoder.geocode(place)
+        except ProviderError:
+            return []
+        return [code for code, _, _ in nearest_airports(geo.latitude, geo.longitude)] if geo else []
 
     async def search(self, query: FlightQuery) -> ProviderResult[FlightOption]:
-        origin, destination = resolve_airport(query.origin), resolve_airport(query.destination)
-        missing = [p for p, code in ((query.origin, origin), (query.destination, destination)) if code is None]
-        if missing or origin is None or destination is None:
+        origins, destinations = await self._candidates(query.origin), await self._candidates(query.destination)
+        if not origins or not destinations:
+            missing = [p for p, c in ((query.origin, origins), (query.destination, destinations)) if not c]
             return ProviderResult[FlightOption](
                 status=ResultStatus.FAILED, provider=self.name, provenance=Provenance.LIVE,
-                error=f"Could not match {', '.join(repr(m) for m in missing)} to an airport. "
-                      "Use a 3-letter airport code (for example DEL or BOM) as the city.")
+                error=f"No airport found within 250 km of {', '.join(repr(m) for m in missing)}. "
+                      "Check the spelling, or enter a 3-letter airport code (for example DEL or BOM).")
+        pairs = [(o, d) for o in origins for d in destinations if o != d][:3]
+        if not pairs:
+            return ProviderResult[FlightOption](
+                status=ResultStatus.FAILED, provider=self.name, provenance=Provenance.LIVE,
+                error="Origin and destination resolve to the same airport, so no flight is needed.")
+        result = await self._search_pair(query, *pairs[0])
+        for origin, destination in pairs[1:]:
+            if result.items:
+                break
+            result = await self._search_pair(query, origin, destination)
+        return result
+
+    async def _search_pair(self, query: FlightQuery, origin: str, destination: str) -> ProviderResult[FlightOption]:
         key = (f"fl:serpapi:{origin}:{destination}:{query.depart_date}:{query.return_date}:"
-               f"{query.adults}:{query.children}:{query.currency}")
+               f"{query.adults}:{query.children}:{query.currency}:{query.travel_class}")
         hit = await self._cache.get(key)
         from_cache = hit is not None
         if hit is not None:
@@ -93,6 +143,7 @@ class SerpApiFlightProvider:
                 "engine": "google_flights", "departure_id": origin, "arrival_id": destination,
                 "outbound_date": query.depart_date.isoformat(), "type": 1 if query.return_date else 2,
                 "adults": query.adults, "children": query.children, "currency": query.currency, "hl": "en",
+                "travel_class": CLASS_CODES[query.travel_class],
                 "api_key": self._key.get_secret_value()}
             if query.return_date:
                 params["return_date"] = query.return_date.isoformat()
@@ -109,7 +160,9 @@ class SerpApiFlightProvider:
             provider=self.name, provenance=provenance, fetched_at=fetched, airline=r["airline"],
             flight_number=r["number"], departure_at=datetime.fromisoformat(r["departs"]),
             arrival_at=datetime.fromisoformat(r["arrives"]), duration_minutes=r["minutes"], stops=r["stops"],
-            price=r["price"], currency=query.currency, booking_url=None) for r in rows]
+            price=r["price"], currency=query.currency, booking_url=None, cabin=r.get("cabin"),
+            from_airport=r.get("from_airport"), from_code=r.get("from_code"), to_airport=r.get("to_airport"),
+            to_code=r.get("to_code")) for r in rows]
         return ProviderResult[FlightOption](
             status=ResultStatus.OK, provider=self.name, provenance=provenance, items=items, fetched_at=fetched,
             disclaimer=NOTE, attribution=ATTRIBUTION)

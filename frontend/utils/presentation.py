@@ -16,11 +16,11 @@ from typing import Any, Literal
 BadgeKind = Literal["real", "cached", "estimate", "ai_notes", "demo"]
 DEMO_PRICE_TEXT = "Sample data (not a real price)"
 _BADGES: dict[str, tuple[BadgeKind, str]] = {
-    "live": ("real", "Live data"),
-    "cached_live": ("cached", "Real data (saved copy)"),
+    "live": ("real", "Live"),
+    "cached_live": ("cached", "Live · saved"),
     "estimated": ("estimate", "Estimate"),
     "model_knowledge": ("ai_notes", "AI notes (unverified)"),
-    "demo": ("demo", "Sample data"),
+    "demo": ("demo", "Sample"),
 }
 
 

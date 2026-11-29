@@ -39,7 +39,7 @@ class TripFields(_Strict):
     adults: int = Field(default=1, ge=1, le=20)
     children: int = Field(default=0, ge=0, le=20)
     budget_total: Decimal | None = Field(default=None, ge=0, le=MAX_BUDGET, max_digits=12, decimal_places=2)
-    currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
+    currency: str = Field(default="INR", pattern=r"^[A-Z]{3}$")
     preferences: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("title", "destination_name")

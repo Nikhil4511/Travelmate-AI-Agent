@@ -2,43 +2,79 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 import streamlit as st
 
-from components import ui
+from components import ideas as ideas_ui
+from components import quick_plan, shell, ui
 from services.session import Session
 from utils.templates import macro
 
 session = Session()
 
-ui.html(macro("hero", "AI trip planning", "Your next journey, planned by AI.",
-              "Tell us where and when. A team of specialist agents researches, compares and drafts a day-by-day plan, "
-              "and shows you exactly which data is real and which is a sample."))
+ui.html(macro("scene_hero", "Discover India, one trip at a time",
+              "Tell us where you are going. We plan flights, a stay, places and a day-by-day itinerary with a map.",
+              "Real places, real routes"))
+
+if st.button("New here? See how to plan a trip", key="land_guide"):
+    session.go("pages/guide.py")
+    st.rerun()
+with st.container(key="sk_search"):
+    options = quick_plan.options_row("land")
+    with st.form("quick_start", border=False):
+        c1, c2, c3, c4, c5 = st.columns([1.6, 1.6, 1.2, 1.2, 0.9], vertical_alignment="bottom")
+        origin = c1.text_input("Travelling from", placeholder="Delhi, Etawah, Pune...", max_chars=120)
+        destination = c2.text_input("Where to?", placeholder="Goa, Jaipur, Manali...", max_chars=120)
+        start = c3.date_input("Check in", value=date.today() + timedelta(days=30), min_value=date.today())
+        end = c4.date_input("Check out", value=date.today() + timedelta(days=34), min_value=date.today())
+        go = c5.form_submit_button("Plan trip", type="primary", width="stretch")
+if go:
+    session.wizard.update({"origin": origin.strip(), "destination_name": destination.strip(),
+                           "start_date": start, "end_date": max(end, start)})
+    found = quick_plan.problems(origin, destination, start, end)
+    if found:
+        for message in found:
+            ui.notice("warn", "Almost there", message)
+    elif not quick_plan.india_gate(session, origin, destination):
+        pass
+    elif session.authed:
+        quick_plan.create_and_start(session, origin=origin, destination=destination, start=start, end=max(end, start),
+                                     adults=int(options["adults"]), currency=str(options["currency"]),
+                                     preferences=quick_plan.preferences_from(options))
+    else:
+        session.flash("info", "Sign in to start planning. Your trip details are kept.")
+        session.go("pages/auth.py")
+        st.rerun()
 
 st.write("")
-with st.form("quick_start", border=False):
-    left, right = st.columns([4, 1], vertical_alignment="bottom")
-    destination = left.text_input("Where do you want to go?", placeholder="Lisbon, Kyoto, Cape Town...", max_chars=120)
-    go = right.form_submit_button("Plan this trip", type="primary", width="stretch")
-if go:
-    if destination.strip():
-        session.wizard["destination_name"] = destination.strip()
-    session.go("pages/create_trip.py" if session.authed else "pages/auth.py")
-    st.rerun()
-
-cols = st.columns(2)
-if cols[0].button("See a sample trip plan", key="landing_sample", width="stretch"):
-    session.preview = True
-    session.go("pages/itinerary.py")
-    st.rerun()
-if not session.authed and cols[1].button("Create a free account", key="landing_register", width="stretch"):
+if not session.authed and st.button("Create a free account", key="landing_register"):
     session.go("pages/auth.py")
     st.rerun()
 
-ui.section_title("Places people plan trips to")
-ui.grid([macro("dest_card", name, country) for name, country in [
-    ("Lisbon", "Portugal"), ("Kyoto", "Japan"), ("Cape Town", "South Africa"),
-    ("Reykjavik", "Iceland"), ("Mexico City", "Mexico"), ("Bali", "Indonesia")]])
+ui.section_title("Plan by theme")
+THEMES = ["Beaches", "Mountains", "Romantic", "Heritage", "Spiritual", "Nature"]
+with st.container(key="themes"):
+    for col, theme in zip(st.columns(len(THEMES)), THEMES, strict=True):
+        if col.button(theme, key=f"theme_{theme}", width="stretch"):
+            st.session_state["idea_theme"] = theme
+ui.section_title("Trip ideas across India")
+ideas = shell.call(lambda c: c.destinations(), quiet=True) or []
+if ideas:
+    pick = st.session_state.get("idea_theme", "All")
+    if pick != "All" and st.button(f"Showing {pick}. Show all", key="idea_clear"):
+        st.session_state["idea_theme"] = "All"
+        st.rerun()
+    shown = [d for d in ideas if pick == "All" or pick in d.categories]
+    ideas_ui.render(shown, prefix="home", session=session)
+    st.caption("Pictures come from Wikipedia and web image search; each opens its source on the page.")
+else:
+    ui.notice("info", "Trip ideas are loading", "We could not load pictures just now. Try again in a moment.")
 
+if ideas:
+    ui.html(macro("stats_band", [(str(len(ideas)), "Indian destinations to explore"),
+                                  ("5 things", "Flights, stay, places, itinerary, map"),
+                                  ("1 chat", "Plan a trip in one sentence")]))
 ui.section_title("How it works")
 ui.grid([
     macro("feature_card", "1", "Describe your trip",
@@ -47,14 +83,4 @@ ui.grid([
           "Flights, hotels, weather and places are looked up in parallel. A reviewer checks the plan."),
     macro("feature_card", "3", "Review, adjust, go",
           "Open the itinerary, map and budget. You decide what to book; we never book for you."),
-])
-
-ui.section_title("Honest by design")
-ui.grid([
-    macro("info_card", "Real data is labelled", [
-        "Weather comes from Open-Meteo and places from OpenStreetMap. Each item shows where it came from."], True),
-    macro("info_card", "Samples are never passed off as real", [
-        "Flight and hotel prices stay hidden until a live provider is connected. Samples are clearly marked."], True),
-    macro("info_card", "AI notes are marked unverified", [
-        "Destination tips written by the AI carry an 'unverified' label. Please check details before booking."], True),
 ])

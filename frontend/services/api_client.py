@@ -73,7 +73,7 @@ class Trip(BaseModel):
     adults: int = 1
     children: int = 0
     budget_total: Decimal | None = None
-    currency: str = "USD"
+    currency: str = "INR"
     preferences: dict[str, Any] = Field(default_factory=dict)
     status: str = "draft"
     created_at: datetime | None = None
@@ -169,6 +169,30 @@ class Research(BaseModel):
     note: str = ""
 
 
+class Suggestion(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    why: str = ""
+
+
+class IndiaCheck(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    ok: bool
+    message: str = ""
+    suggestions: list[Suggestion] = []
+
+
+class AssistantReply(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    reply: str
+    suggestions: list[Suggestion] = []
+    trip_id: str | None = None
+    run_id: str | None = None
+
+
 class PlaceImage(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -177,6 +201,22 @@ class PlaceImage(BaseModel):
     page_url: str
     caption: str = ""
     credit: str = ""
+    fallback_url: str = ""
+
+
+class Destination(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    slug: str
+    name: str
+    state: str
+    categories: list[str] = []
+    tagline: str = ""
+    blurb: str = ""
+    best_time: str = ""
+    highlights: list[str] = []
+    start_from: str = ""
+    image: PlaceImage | None = None
 
 
 class ApiClient:
@@ -350,6 +390,26 @@ class ApiClient:
     def local_research(self, destination: str) -> Research:
         return self._parse(Research, self._request("GET", "/research/local", params={"destination": destination},
                                                    timeout=CHAT_TIMEOUT))
+
+    def india_check(self, destination: str, origin: str = "") -> IndiaCheck:
+        return self._parse(IndiaCheck, self._request("GET", "/india/check",
+                                                     params={"destination": destination, "origin": origin}))
+
+    def destinations(self) -> list[Destination]:
+        return self._rows(Destination, self._request("GET", "/destinations", timeout=CHAT_TIMEOUT))
+
+    def destination_pictures(self, slug: str) -> list[PlaceImage]:
+        return self._rows(PlaceImage, self._request("GET", "/destinations/pictures", params={"slug": slug},
+                                                    timeout=CHAT_TIMEOUT))
+
+    def destination_image(self, name: str, timeout: float = 4.0, near: str = "", hint: str = "") -> PlaceImage | None:
+        params = {"name": name, **({"near": near} if near else {}), **({"hint": hint} if hint else {})}
+        data = self._request("GET", "/research/destination-image", params=params, timeout=timeout).json()
+        return PlaceImage.model_validate(data) if data else None
+
+    def assistant(self, message: str) -> AssistantReply:
+        return self._parse(AssistantReply, self._request("POST", "/assistant", json={"message": message},
+                                                         timeout=CHAT_TIMEOUT))
 
     def place_images(self, names: list[str]) -> list[PlaceImage]:
         return self._rows(PlaceImage, self._request("GET", "/research/images", params={"name": names[:6]},

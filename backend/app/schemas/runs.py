@@ -45,7 +45,7 @@ class AnswerIn(_Strict):
 
 
 class ChatIn(_Strict):
-    message: str = Field(min_length=1, max_length=1_000)
+    message: str = Field(min_length=1, max_length=4_000)
 
 
 class MessageOut(BaseModel):

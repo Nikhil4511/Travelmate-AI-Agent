@@ -24,3 +24,4 @@ litellm
 # litellm imports its MCP handler on any tool-calling request but only declares mcp as an extra
 mcp>=2.2.0,<3
 openai
+airportsdata  # offline IATA airport table (name, lat/lon) used to find the nearest airport

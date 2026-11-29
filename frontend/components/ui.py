@@ -56,3 +56,9 @@ def stepper(steps: Sequence[str], current: int) -> None:
 
 def card(name: str, *args: Any, **kwargs: Any) -> str:
     return macro(name, *args, **kwargs)
+
+
+def sources(items: Sequence[dict[str, str]]) -> None:
+    """A quiet 'Source from' block for the end of a page. The data rows carry only a short 'Live' badge."""
+    if items:
+        html(macro("sources_block", list(items)))

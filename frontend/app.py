@@ -13,7 +13,7 @@ st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide"
 PRIMARY = {"pages/dashboard.py", "pages/assistant.py", "pages/create_trip.py", "pages/workspace.py",
            "pages/flights_hotels.py", "pages/itinerary.py", "pages/trip_map.py", "pages/explorer.py", "pages/budget.py",
            "pages/community.py", "pages/landing.py", "pages/auth.py"}
-HIDDEN = {"pages/destination.py"}
+HIDDEN = {"pages/destination.py", "pages/payment_done.py"}
 
 PLAN_PAGES = [
     ("pages/workspace.py", "Planning", "planning"), ("pages/explorer.py", "Explore", "explore"),
@@ -40,6 +40,8 @@ def build_pages() -> list[tuple[st.Page, str, str]]:
         entries += [("pages/landing.py", "Home", "", True)]
         entries.append(("pages/auth.py", "Sign in", "sign-in", False))
     entries.append(("pages/guide.py", "How to plan", "how-to-plan", False))
+    entries.append(("pages/legal.py", "Terms & Privacy", "terms-privacy", False))
+    entries.append(("pages/payment_done.py", "Payment done", "payment-done", False))
     entries.append(("pages/destination.py", "Destination", "destination", False))
     return [
         (st.Page(path, title=label, url_path=slug or None, default=default), label, path)

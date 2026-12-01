@@ -6,9 +6,10 @@ import hashlib
 
 import streamlit as st
 
-from components import ui
+from components import shell, ui
 from components.plan_page import load_plan
 from services import plan as P
+from services.session import Session
 from utils.sanitize import md_escape
 
 plan = load_plan()
@@ -35,7 +36,7 @@ if pick_f is None and pick_h is None:
     st.stop()
 
 ui.section_title("How would you like to continue?")
-tab_demo, tab_real = st.tabs(["Demo payment", "Real payment"])
+tab_demo, tab_real = st.tabs(["Demo payment", "Test payment"])
 
 with tab_demo:
     ui.notice("demo", "Demo only",
@@ -53,8 +54,37 @@ with tab_demo:
             st.caption("Hotel: " + md_escape(pick_h))
 
 with tab_real:
-    ui.notice("info", "Not available",
-              "Real payments are not set up. They need a licensed booking partner and a payment provider, "
-              "and TravelMate does not have either yet. You can still use this plan to book directly with "
-              "the airline or hotel yourself.")
-    st.button("Pay for real (not available)", disabled=True, key="co_real")
+    config = shell.call(lambda c: c.payment_config(), quiet=True)
+    if config is None or not config.enabled:
+        ui.notice("info", "Not available",
+                  "Test payments are not switched on for this server, and TravelMate does not take real money. "
+                  "You can still use this plan to book directly with the airline or hotel yourself.")
+        st.button("Pay (not available)", disabled=True, key="co_real")
+    else:
+        ui.notice("demo", "Test mode: no real money",
+                  "This opens the payment provider's TEST page. No money is charged and nothing is booked. "
+                  "Use the test card details the provider shows you.")
+        amount = st.number_input("Test amount (rupees)", min_value=1, max_value=config.max_amount_inr, value=1000,
+                                 step=100, key="co_amount")
+        trip_id = Session().trip_id or None
+        label = "TravelMate test payment"
+        if st.button("Create test payment", type="primary", key="co_pay"):
+            made = shell.call(lambda c: c.create_payment(int(amount), label, trip_id))
+            if made is not None:
+                st.session_state["co_payment"] = made.reference
+                st.session_state["co_pay_url"] = made.pay_url
+        reference = st.session_state.get("co_payment")
+        if reference:
+            url = st.session_state.get("co_pay_url")
+            st.caption(f"Reference {md_escape(str(reference))}")
+            if url:
+                st.link_button("Open the test payment page", url)
+            if st.button("Check payment status", key="co_check"):
+                state = shell.call(lambda c: c.refresh_payment(str(reference)))
+                if state is not None:
+                    if state.status == "paid":
+                        ui.notice("ok", "Test payment received", f"{state.currency} {state.amount_inr:,.0f} paid in "
+                                  "test mode. No real money moved and no booking was made.")
+                    else:
+                        ui.notice("info", "Not paid yet", f"Status: {state.status}. Finish paying on the provider's "
+                                  "page, then check again.")

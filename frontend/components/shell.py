@@ -103,6 +103,10 @@ def footer() -> None:
         "Place data © OpenStreetMap contributors (ODbL) · "
         "AI suggestions can be wrong: check details before you book.</div>"
     )
+    with st.container(key="tm_footer_links"):
+        left, mid, _rest = st.columns([1, 1, 4])
+        left.page_link("pages/legal.py", label="Terms & Privacy")
+        mid.page_link("pages/guide.py", label="How to plan")
 
 
 def need_plan_access(go_to: Callable[[str], None] | None = None) -> bool:

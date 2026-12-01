@@ -75,8 +75,9 @@ class ExternalApiClient:
         if self._owns_client:
             await self._client.aclose()
 
-    async def get_json(self, url: str, *, params: Mapping[str, Any] | None = None) -> Any:
-        return await self._request("GET", url, params=params)
+    async def get_json(self, url: str, *, params: Mapping[str, Any] | None = None,
+                       headers: Mapping[str, str] | None = None) -> Any:
+        return await self._request("GET", url, params=params, headers=headers)
 
     async def post_json(self, url: str, *, data: Mapping[str, str]) -> Any:
         return await self._request("POST", url, data=data)

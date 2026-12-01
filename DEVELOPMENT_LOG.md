@@ -686,3 +686,21 @@ Phase 3 is finished in the sandbox and waits for the owner's review/commit appro
 - Flights radio (round trip / one way) restyled as clear filled circles; header shows "Plan your trip in India".
 - Verified: backend 870 passed, frontend 115 passed, ruff clean, screenshots of new-trip preferences + header.
 - NOT RUN: real photo relevance with live DuckDuckGo/Wikipedia; live SerpApi airport fields; mobile width.
+
+## Phase 32 - Animated UI
+- CSS-only motion pass in `skin3d.css`: sections slide in one after another, cards and photos lift/zoom on hover, buttons lift and press, primary buttons glow, header colour drifts slowly and the logo bobs, tabs react, radio circles pop when chosen.
+- All of it is switched off under `prefers-reduced-motion`.
+- Verified: frontend 115 passed, ruff clean, screenshot of the landing page after the animation settles. NOT RUN: other pages, mobile, a slow device.
+
+## Phase 32 - Motion, Terms & Privacy, test-mode payments
+- Frontend: `static/css/motion.css` (card lift, button press, tab indicator, input glow, radio pop, toasts, staggered
+  page entrance; transform/opacity only, all inside prefers-reduced-motion: no-preference, 7 KB). Landing art and the
+  existing page fade were left as they were. New page `pages/legal.py` (Terms, Privacy, Payments and refunds, plain
+  language, placeholders for owner/contact/law), linked from the footer and the sign-in page. `pages/payment_done.py`.
+- Payments: Razorpay Payment Links in TEST mode only (`backend/app/services/payments/razorpay.py`, `routes/payments.py`,
+  table `payments`, migration 0004). Status comes from asking Razorpay (button) or its HMAC-signed webhook, never from the
+  browser. `rzp_live_` keys fail config validation on purpose: TravelMate delivers no booking, so it must not take real money.
+- Checkout "Real payment" tab renamed "Test payment" (it is not real).
+- Verified: backend 882 passed, frontend 121 passed, ruff and mypy clean, screenshots of Terms & Privacy (light/dark, 1280/390).
+- NOT RUN: any call to Razorpay (no network or keys in the sandbox: provider code is tested with fakes), the real
+  webhook, Docker build, motion on real devices, a11y audit tool.

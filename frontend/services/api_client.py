@@ -131,6 +131,29 @@ class ChatMessage(BaseModel):
 CHAT_TIMEOUT = 60.0
 
 
+class PaymentConfig(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    enabled: bool = False
+    provider: str = "demo"
+    mode: str = "none"
+    max_amount_inr: int = 500000
+
+
+class Payment(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    reference: str
+    amount_inr: float
+    currency: str = "INR"
+    description: str = ""
+    status: str = "created"
+    mode: str = "test"
+    pay_url: str | None = None
+    created_at: datetime | None = None
+    paid_at: datetime | None = None
+
+
 class Experience(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -380,6 +403,21 @@ class ApiClient:
 
     def my_experiences(self) -> list[Experience]:
         return self._rows(Experience, self._request("GET", "/experiences/mine"))
+
+    def payment_config(self) -> PaymentConfig:
+        return self._parse(PaymentConfig, self._request("GET", "/payments/config"))
+
+    def create_payment(self, amount_inr: int, description: str, trip_id: str | None = None) -> Payment:
+        body: dict[str, Any] = {"amount_inr": amount_inr, "description": description}
+        if trip_id:
+            body["trip_id"] = trip_id
+        return self._parse(Payment, self._request("POST", "/payments/links", json=body, expect=(201,)))
+
+    def refresh_payment(self, reference: str) -> Payment:
+        return self._parse(Payment, self._request("POST", f"/payments/{reference}/refresh"))
+
+    def my_payments(self) -> list[Payment]:
+        return self._rows(Payment, self._request("GET", "/payments"))
 
     def post_experience(self, fields: dict[str, Any]) -> Experience:
         return self._parse(Experience, self._request("POST", "/experiences", json=fields, expect=(201,)))

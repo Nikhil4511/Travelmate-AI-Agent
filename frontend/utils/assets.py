@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
-CSS_FILES = ("tokens.css", "base.css", "components.css", "skin3d.css")
+CSS_FILES = ("tokens.css", "base.css", "components.css", "skin3d.css", "motion.css")
 
 
 SVG_FILES = ("plane", "island", "wave", "landscape")

@@ -16,7 +16,7 @@ EXPECTED_TABLES = {
     "users", "user_preferences", "auth_sessions", "password_reset_tokens", "destinations", "trips",
     "planning_runs", "itineraries", "itinerary_days", "itinerary_activities", "flight_options",
     "hotel_options", "restaurants", "saved_places", "travel_expenses", "conversations", "messages",
-    "agent_execution_logs", "user_feedback", "travel_experiences",
+    "agent_execution_logs", "user_feedback", "travel_experiences", "payments",
 }
 
 

@@ -25,6 +25,7 @@ def field_errors(exc: ApiError) -> None:
         st.caption(f"{name.replace('_', ' ').capitalize()}: {msg}")
 
 
+st.page_link("pages/legal.py", label="By continuing you agree to the Terms & Privacy")
 tab_in, tab_up, tab_forgot = st.tabs(["Sign in", "Create account", "Forgot password"])
 
 with tab_in, st.form("login_form"):

@@ -470,3 +470,49 @@
 .stApp [data-testid="stRadioOption"] { cursor: pointer; padding: 6px 14px 6px 8px; border-radius: 12px; border: 1px solid transparent; }
 .stApp [data-testid="stRadioOption"][data-selected="true"] { background: rgba(47,128,201,.12); border-color: rgba(47,128,201,.45); }
 .stApp [data-testid="stRadioOption"] p { font-weight: 600; }
+
+/* ---- Motion pass: gentle, short, and off for people who prefer reduced motion ---- */
+@keyframes sk-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes sk-pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes sk-glow { 0%,100% { box-shadow: 0 6px 18px rgba(37,99,235,.25); } 50% { box-shadow: 0 8px 26px rgba(16,185,129,.40); } }
+@keyframes sk-bg { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+@keyframes sk-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+/* Top-level sections slide in one after another */
+.stMain [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] { animation: sk-up .5s cubic-bezier(.2,.7,.2,1) both; }
+.stMain [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(2) { animation-delay: .06s; }
+.stMain [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(3) { animation-delay: .12s; }
+.stMain [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(4) { animation-delay: .18s; }
+.stMain [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(5) { animation-delay: .24s; }
+.stMain [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(n+6) { animation-delay: .3s; }
+
+/* Cards lift on hover */
+.sk-ex-item, .sk-idea, [class*="st-key-tripcard_"], .sk-fsum, .sk-who { transition: transform .22s ease, box-shadow .22s ease; }
+.sk-ex-item:hover, .sk-idea:hover, [class*="st-key-tripcard_"]:hover, .sk-fsum:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(30,64,120,.20); }
+.sk-ex-img img, .sk-idea-img img { transition: transform .5s ease; }
+.sk-ex-item:hover .sk-ex-img img, .sk-idea:hover .sk-idea-img img { transform: scale(1.06); }
+.sk-ex-img, .sk-idea-img { overflow: hidden; }
+
+/* Buttons: lift on hover, press on click, primary glows softly */
+.stApp .stButton > button, .stApp [data-testid="stFormSubmitButton"] > button, .stApp [data-testid="stDownloadButton"] > button, .stApp [data-testid="stLinkButton"] a { transition: transform .15s ease, box-shadow .2s ease, filter .2s ease; }
+.stApp .stButton > button:hover, .stApp [data-testid="stFormSubmitButton"] > button:hover, .stApp [data-testid="stLinkButton"] a:hover { transform: translateY(-2px); filter: brightness(1.05); }
+.stApp .stButton > button:active, .stApp [data-testid="stFormSubmitButton"] > button:active, .stApp [data-testid="stLinkButton"] a:active { transform: translateY(1px) scale(.98); }
+.stApp [data-testid="stFormSubmitButton"] > button[kind="primaryFormSubmit"], .stApp .stButton > button[kind="primary"] { animation: sk-glow 3.2s ease-in-out infinite; }
+
+/* Header: slowly moving colour, logo mark bobs, tabs react */
+.st-key-tm_header { background-size: 200% 100% !important; animation: sk-bg 14s linear infinite; }
+.st-key-tm_header .tm-logo-mark { animation: sk-bob 3.4s ease-in-out infinite; }
+.st-key-tm_tabs [data-testid="stPageLink"] a { transition: transform .18s ease, background .2s ease; }
+.st-key-tm_tabs [data-testid="stPageLink"] a:hover { transform: translateY(-3px); }
+
+/* Radio circles pop when chosen; the stepper and metrics settle in */
+.stApp [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child { animation: sk-pop .28s ease; }
+.stApp [data-testid="stMetric"] { animation: sk-up .5s ease both; }
+.stApp [data-baseweb="tab-highlight"], .stApp [data-testid="stTab"] { transition: all .25s ease; }
+.stApp [data-testid="stProgress"] [role="progressbar"] > div { transition: width .6s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stMain [data-testid="stMainBlockContainer"] *, .st-key-tm_header, .st-key-tm_header *, .stApp .stButton > button,
+  .stApp [data-testid="stFormSubmitButton"] > button, .stApp [data-testid="stRadioOption"] * { animation: none !important; transition: none !important; }
+  .sk-ex-item:hover, .sk-idea:hover, [class*="st-key-tripcard_"]:hover { transform: none; }
+}

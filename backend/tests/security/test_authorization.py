@@ -72,7 +72,10 @@ async def test_a_deleted_users_trips_are_gone_and_their_ids_stay_dead(api):
 # ------------------------------------------------------------------ every route is protected
 PUBLIC = {("POST", "/auth/register"), ("POST", "/auth/login"), ("POST", "/auth/password/forgot"),
           ("POST", "/auth/password/reset"), ("GET", "/health"), ("GET", "/health/ready"), ("GET", "/india/check"), ("GET", "/destinations"), ("GET", "/destinations/pictures"),
-          ("GET", "/docs"), ("GET", "/openapi.json"), ("GET", "/docs/oauth2-redirect")}
+          ("GET", "/docs"), ("GET", "/openapi.json"), ("GET", "/docs/oauth2-redirect"),
+          # The payment provider calls this without a user session; it is protected by an HMAC signature instead
+          # (a bad signature is refused: see test_payments_api.py).
+          ("POST", "/payments/webhook")}
 
 
 def openapi_operations(app) -> set[tuple[str, str]]:

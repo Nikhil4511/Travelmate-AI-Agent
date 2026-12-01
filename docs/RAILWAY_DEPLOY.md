@@ -42,6 +42,13 @@ Variables:
 Do **not** generate a public domain for backend.
 If the backend fails to start with `--host ::`, change it to `--host 0.0.0.0` (then private networking may need IPv4; check logs).
 
+### Optional: Razorpay TEST payments (no real money)
+Add to **backend** only (never worker/frontend), values from Razorpay dashboard in **Test mode**:
+`PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID=rzp_test_...`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
+Live keys (`rzp_live_`) make the backend refuse to start, on purpose. For the webhook the backend needs a public URL
+(Settings -> Networking -> Generate Domain) and in Razorpay: Webhooks -> `https://<backend-domain>/payments/webhook`,
+event `payment_link.paid`. Without the webhook, the "Check payment status" button still works.
+
 ## 4. worker service
 **+ New -> GitHub Repo** (same repo). Root Directory `backend`. **Custom Start Command**:
 ```

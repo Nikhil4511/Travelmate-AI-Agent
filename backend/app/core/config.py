@@ -101,6 +101,12 @@ class Settings(BaseSettings):
     web_search_provider: Literal["none", "auto", "duckduckgo", "tavily"] = "auto"   # auto: Tavily if keyed, else DDG
     tavily_api_key: SecretStr = SecretStr("")
     serpapi_api_key: SecretStr = SecretStr("")   # real flight/hotel prices (Google Flights/Hotels via SerpApi)
+    # Payments. "demo" charges nothing. "razorpay" = Razorpay TEST mode only; live keys are refused.
+    payment_provider: Literal["demo", "razorpay"] = "demo"
+    razorpay_key_id: str = ""
+    razorpay_key_secret: SecretStr = SecretStr("")
+    razorpay_webhook_secret: SecretStr = SecretStr("")
+    payment_max_amount_inr: int = Field(500_000, ge=1)
     amadeus_client_id: str = ""
     amadeus_client_secret: SecretStr = SecretStr("")
     weather_api_key: SecretStr = SecretStr("")
@@ -185,6 +191,13 @@ class Settings(BaseSettings):
         for url in self.overpass_url_list:
             if not url.startswith("https://"):
                 found.append("OVERPASS_URLS entries must start with https://")
+        if self.payment_provider == "razorpay":
+            need("razorpay_key_id", self.razorpay_key_id, "PAYMENT_PROVIDER=razorpay")
+            need("razorpay_key_secret", self.razorpay_key_secret, "PAYMENT_PROVIDER=razorpay")
+            need("razorpay_webhook_secret", self.razorpay_webhook_secret, "PAYMENT_PROVIDER=razorpay")
+            if self.razorpay_key_id.strip() and not self.razorpay_key_id.startswith("rzp_test_"):
+                found.append("RAZORPAY_KEY_ID must be a TEST key (rzp_test_...). Live keys are refused: TravelMate "
+                             "does not book or deliver anything yet, so it must not take real money")
         if self.weather_provider == "openweather":
             need("weather_api_key", self.weather_api_key, "WEATHER_PROVIDER=openweather")
         if self.currency_provider == "exchangerate_api":

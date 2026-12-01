@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
 from app import __version__
-from app.api.routes import admin, assistant, auth, destinations, experiences, health, india, runs, trips
+from app.api.routes import admin, assistant, auth, destinations, experiences, health, india, payments, runs, trips
 from app.core.config import Settings, get_settings
 from app.core.error_handlers import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
@@ -34,6 +34,7 @@ from app.services.geocoding.nominatim import NominatimGeocoder
 from app.services.geocoding.open_meteo import OpenMeteoGeocoder
 from app.services.images.ddg import DuckDuckGoImages
 from app.services.images.wikipedia import WikipediaImages
+from app.services.payments.razorpay import RazorpayPayments
 from app.services.queue import ArqQueue
 from app.services.rate_limit import RateLimiter
 from app.services.registry import build_web_search
@@ -72,6 +73,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.gateway = LLMGateway(settings) if settings.llm_enabled else None
         search_client = ExternalApiClient("tavily", user_agent=settings.nominatim_user_agent,
                                           timeout_seconds=settings.provider_timeout_seconds, max_retries=1)
+        pay_client = None
+        app.state.payments = None
+        if settings.payment_provider == "razorpay":
+            pay_client = ExternalApiClient("razorpay", user_agent=settings.nominatim_user_agent,
+                                           timeout_seconds=settings.provider_timeout_seconds, max_retries=1)
+            app.state.payments = RazorpayPayments(
+                pay_client, key_id=settings.razorpay_key_id, key_secret=settings.razorpay_key_secret.get_secret_value(),
+                webhook_secret=settings.razorpay_webhook_secret.get_secret_value())
         app.state.web_search = build_web_search(settings, RedisCache(redis), search_client)
         app.state.images = WikipediaImages(search_client, RedisCache(redis))
         app.state.ddg_images = DuckDuckGoImages(RedisCache(redis))
@@ -92,6 +101,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await get_tracing().flush()
             await app.state.queue.aclose()
             await search_client.aclose()
+            if pay_client is not None:
+                await pay_client.aclose()
             for geo_client in geo_clients:
                 await geo_client.aclose()
             await redis.aclose()
@@ -130,6 +141,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(trips.router)
     app.include_router(runs.router)
     app.include_router(experiences.router)
+    app.include_router(payments.router)
     app.include_router(india.router)
     app.include_router(assistant.router)
     app.include_router(destinations.router)

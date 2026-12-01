@@ -76,7 +76,7 @@ def main() -> int:
                     time.sleep(2)
                     ui_url = f"https://localhost:{proxy_port}"
                 flows = subprocess.run(
-                    [os.environ.get("E2E_PYTHON", "python3"), str(ROOT / "e2e" / "flows.py")],
+                    [os.environ.get("E2E_PYTHON", "python3"), os.environ.get("E2E_FLOWS", str(ROOT / "e2e" / "flows.py"))],
                     env={**os.environ, "UI_URL": ui_url, "SHOTS": str(shots), "CSP_CHECK": "1" if caddy_bin else ""}, check=False)
                 return flows.returncode
         finally:

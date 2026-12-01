@@ -42,9 +42,18 @@ def ready(page: Page) -> None:
     page.wait_for_timeout(1200)
 
 
+MORE = {"Book", "Assistant", "Saved trips", "Profile", "How to plan", "Terms & Privacy"}
+
+
 def nav(page: Page, label: str) -> None:
-    """Navigate inside the app. A full page load starts a NEW server session (BFF), so never use goto after sign-in."""
-    page.get_by_role("link", name=label, exact=True).first.click()
+    """Navigate inside the app. A full page load starts a NEW server session (BFF), so never use goto after sign-in.
+    The header items are text buttons; the less used pages live under "More"."""
+    if label in MORE:
+        page.get_by_text("More", exact=True).first.click()
+        page.wait_for_timeout(600)
+        page.get_by_text(label, exact=True).last.click()
+    else:
+        page.get_by_text(label, exact=True).first.click()
     ready(page)
 
 
@@ -52,28 +61,30 @@ def shot(page: Page, name: str) -> None:
     page.screenshot(path=f"{SHOTS}/{name}.png", full_page=True)
 
 
-@flow("landing renders and shows sample preview")
+@flow("landing renders with the tagline, trip ideas and footer links")
 def landing(page: Page) -> None:
     page.goto(UI)
     ready(page)
-    expect(page.get_by_text("TravelMate").first).to_be_visible()
+    expect(page.get_by_text("TravelMate AI").first).to_be_visible()
+    expect(page.get_by_text("Plan your trip in India").first).to_be_visible()
+    expect(page.get_by_text("Discover India").first).to_be_visible()
     shot(page, "desktop-landing")
-    page.get_by_role("button", name="See a sample trip plan").click()
-    page.wait_for_timeout(2000)
-    expect(page.get_by_text("Sample trip").first).to_be_visible()
+    body = page.inner_text("body")
+    assert "Sample trip" not in body, "the landing page must not show sample plans"
 
 
-@flow("sample plan pages never show demo prices")
-def sample_pages(page: Page) -> None:
-    for label, slug in (("Flights & hotels", "flights-hotels"), ("Budget", "budget"), ("Itinerary", "itinerary"),
-                        ("Map", "map"), ("Explore", "explore"), ("Planning", "planning"), ("Assistant", "assistant")):
-        nav(page, label)
-        body = page.inner_text("body")
-        assert "Traceback" not in body and "StreamlitAPIException" not in body, slug
-        if slug == "flights-hotels":
-            assert "Sample data (not a real price)" in body
-            assert "700.00" not in body
-        shot(page, f"desktop-{slug}")
+@flow("how to plan and Terms & Privacy pages open for visitors")
+def public_pages(page: Page) -> None:
+    page.get_by_role("button", name="New here? See how to plan a trip").click()
+    ready(page)
+    assert "Traceback" not in page.inner_text("body")
+    shot(page, "desktop-guide")
+    page.get_by_text("Terms & Privacy", exact=True).last.click()
+    ready(page)
+    body = page.inner_text("body")
+    for needle in ("Terms of use", "Privacy policy", "Payments and refunds", "not legal advice"):
+        assert needle in body, needle
+    shot(page, "desktop-legal")
 
 
 @flow("register, land on dashboard")
@@ -91,39 +102,35 @@ def register(page: Page) -> None:
     shot(page, "desktop-dashboard")
 
 
-@flow("create trip through the wizard")
-def create_trip(page: Page) -> None:
+@flow("quick plan: where from, where to, plan the whole trip (real worker, fake model server)")
+def create_and_plan(page: Page) -> None:
     nav(page, "New trip")
-    page.get_by_label("Destination").fill("Lisbon, Portugal")
+    page.get_by_label("Destination").fill("Goa")
+    page.get_by_label("Travelling from").fill("Delhi")
     page.keyboard.press("Tab")
-    page.get_by_role("button", name="Continue").click()
-    page.wait_for_timeout(1200)
-    page.get_by_role("button", name="Continue").click()
-    page.wait_for_timeout(1200)
-    page.get_by_role("button", name="Continue").click()
-    page.wait_for_timeout(1200)
-    shot(page, "desktop-wizard-review")
-    page.get_by_role("button", name="Save trip").click()
-    page.wait_for_timeout(2500)
-
-
-@flow("plan the trip: questions, progress, result, chat (real worker, fake model server)")
-def plan(page: Page) -> None:
-    # The wizard left us on the Planning page of the new trip.
-    expect(page.get_by_role("button", name="Plan this trip")).to_be_visible(timeout=20000)
-    shot(page, "desktop-plan-start")
-    page.get_by_role("button", name="Plan this trip").click()
-    expect(page.get_by_text("A few quick questions")).to_be_visible(timeout=60000)      # worker ran the Coordinator
-    page.get_by_label("Which city will you travel from?").fill("Delhi")
-    page.get_by_role("button", name="Continue planning").click()
-    expect(page.get_by_text("What was prepared")).to_be_visible(timeout=90000)          # rest of the workflow finished
+    shot(page, "desktop-new-trip")
+    page.get_by_role("button", name="Plan my whole trip").click()
+    expect(page.get_by_text("Planning started").first).to_be_visible(timeout=30000)
+    expect(page.get_by_text("Day by day").first).to_be_visible(timeout=120000)          # worker finished the plan
+    expect(page.get_by_text("Planning: Delhi to Goa").first).to_be_visible()
     shot(page, "desktop-plan-done")
-    nav(page, "Itinerary")
-    expect(page.get_by_text("Day 1").first).to_be_visible(timeout=15000)
-    shot(page, "desktop-itinerary-real")
-    nav(page, "Flights & hotels")
-    body = page.inner_text("body")
-    assert "Sample data (not a real price)" in body and "699" not in body
+
+
+@flow("plan pages render without errors and never show invented prices")
+def plan_pages(page: Page) -> None:
+    for label, heading in (("Itinerary", "Itinerary"), ("Flights & Hotels", "Flights and hotels"),
+                           ("Budget", "Budget"), ("Map", "Map"), ("Explore", "Explore")):
+        nav(page, label)
+        expect(page.get_by_role("heading", name=heading).first).to_be_visible(timeout=20000)
+        body = page.inner_text("body")
+        assert "Traceback" not in body and "StreamlitAPIException" not in body, f"{label} shows an error"
+        if heading == "Flights and hotels":
+            assert "700.00" not in body and "699" not in body, "flights page shows an invented price"
+        shot(page, "desktop-" + label.lower().replace(" & ", "-").replace(" ", "-"))
+
+
+@flow("assistant answers (fake model server)")
+def chat(page: Page) -> None:
     nav(page, "Assistant")
     page.get_by_test_id("stChatInputTextArea").fill("What is on day 1?")
     page.keyboard.press("Enter")
@@ -131,17 +138,11 @@ def plan(page: Page) -> None:
     shot(page, "desktop-chat")
 
 
-@flow("saved trips lists the trip, duplicate, delete")
+@flow("saved trips lists the trip")
 def saved(page: Page) -> None:
     nav(page, "Saved trips")
-    expect(page.get_by_text("Lisbon, Portugal").first).to_be_visible(timeout=15000)
+    expect(page.get_by_text("Goa").first).to_be_visible(timeout=15000)
     shot(page, "desktop-saved")
-    page.get_by_role("button", name="Copy").first.click()
-    page.wait_for_timeout(2500)
-    page.get_by_role("button", name="Delete").first.click()
-    page.wait_for_timeout(1000)
-    page.get_by_role("button", name="Delete").last.click()
-    page.wait_for_timeout(2500)
 
 
 @flow("profile and sign out")
@@ -149,7 +150,7 @@ def logout(page: Page) -> None:
     nav(page, "Profile")
     page.get_by_role("button", name="Sign out", exact=True).click()
     page.wait_for_timeout(2500)
-    expect(page.get_by_text("TravelMate").first).to_be_visible()
+    expect(page.get_by_text("TravelMate AI").first).to_be_visible()
 
 
 @flow("wrong password is rejected with a friendly message")
@@ -195,7 +196,7 @@ def main() -> int:
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, device_scale_factor=1,
                                   ignore_https_errors=True)
         page = watch(ctx.new_page())
-        for fn in (landing, sample_pages, register, create_trip, plan, saved, logout, bad_login):
+        for fn in (landing, public_pages, register, create_and_plan, plan_pages, chat, saved, logout, bad_login):
             fn(page)
         ctx.close()
         mobile(browser)

@@ -53,7 +53,10 @@ def parse_places(payload: Any, category: PlaceCategory, provenance: Provenance, 
             lat, lon = float(gps["latitude"]), float(gps["longitude"])
             if not name or len(name) > 120 or name.casefold() in seen:
                 continue
-            raw_id = str(row.get("place_id") or "") or hashlib.sha1(f"{name}{lat}{lon}".encode()).hexdigest()  # noqa: S324
+            # Not a security use: only a stable id for a place that has no place_id.
+            fallback = hashlib.sha1(f"{name}{lat}{lon}".encode(), usedforsecurity=False).hexdigest()
+            raw_id = str(row.get("place_id") or "") or fallback
+            # raw_id = str(row.get("place_id") or "") or hashlib.sha1(f"{name}{lat}{lon}".encode()).hexdigest()  # noqa: S324
             rating = row.get("rating")
             score = round(float(rating) * 2, 1) if isinstance(rating, int | float) and 0 <= rating <= 5 else None
             places.append(Place(

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -117,6 +118,15 @@ class Settings(BaseSettings):
     discovery_radius_m: int = Field(5000, ge=500, le=20_000)
     overpass_urls: str = ""   # comma-separated Overpass endpoints; empty = built-in public servers
 
+    @field_validator("database_url")
+    @classmethod
+    def _async_driver(cls, value: str) -> str:
+        """Hosting platforms hand out postgres:// or postgresql:// URLs; this app needs the asyncpg driver."""
+        for plain in ("postgres://", "postgresql://"):
+            if value.startswith(plain):
+                return "postgresql+asyncpg://" + value[len(plain):]
+        return value
+
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
@@ -157,6 +167,12 @@ class Settings(BaseSettings):
                 found.append("DATABASE_URL is required (PostgreSQL connection)")
             if self.redis_url == UNSET_REDIS_URL:
                 found.append("REDIS_URL is required (cache, queue and rate limits)")
+            # A hosting reference such as ${{Postgres.PGHOST}} that points at a missing service resolves to an
+            # empty string and leaves a URL with no host: say so instead of failing later with "connection refused".
+            for name, url in (("DATABASE_URL", self.database_url), ("REDIS_URL", self.redis_url)):
+                if url not in (UNSET_DATABASE_URL, UNSET_REDIS_URL) and not (urlsplit(url).hostname or "").strip():
+                    found.append(f"{name} has no host name (a variable reference may point at a service that "
+                                 "does not exist or a variable that is empty)")
 
         if self.llm_enabled:
             need("openai_api_key", self.openai_api_key, "LLM_ENABLED=true")

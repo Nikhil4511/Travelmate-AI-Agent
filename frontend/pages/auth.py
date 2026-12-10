@@ -42,6 +42,12 @@ if submitted:
             session.sign_in(result.session_token, result.user)
             session.go("pages/dashboard.py")
             st.rerun()
+with tab_in:
+    st.caption(
+        "For your safety, 5 wrong password attempts lock the account for 15 minutes. "
+        "Please try again after 15 minutes, or use the Forgot password tab. "
+        "Repeated lockouts last longer."
+    )
 
 with tab_up, st.form("register_form"):
     name = st.text_input("Your name (optional)", key="reg_name", max_chars=80)

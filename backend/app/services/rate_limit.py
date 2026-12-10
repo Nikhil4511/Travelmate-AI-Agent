@@ -37,3 +37,17 @@ class RateLimiter:
             await self._redis.delete(f"rl:{key}")
         except RedisError as exc:
             logger.error("rate_limiter_reset_failed", error=type(exc).__name__)
+
+    async def bump(self, key: str, *, ttl_seconds: int) -> int:
+        """Increment a plain counter that expires `ttl_seconds` after its latest increment; returns the new value.
+
+        Best effort: if Redis is down this returns 1 (the mildest penalty) instead of failing the request.
+        """
+        redis_key = f"rl:{key}"
+        try:
+            count = int(await self._redis.incr(redis_key))
+            await self._redis.expire(redis_key, ttl_seconds)
+            return count
+        except RedisError as exc:
+            logger.error("rate_limiter_bump_failed", error=type(exc).__name__)
+            return 1

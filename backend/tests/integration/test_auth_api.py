@@ -110,6 +110,56 @@ async def test_account_locks_after_repeated_failures_even_for_the_right_password
     assert (await api.sql("SELECT failed_login_count, locked_until FROM users"))[0] == (0, None)
 
 
+async def _minutes_locked(api) -> float:
+    rows = await api.sql("SELECT EXTRACT(EPOCH FROM (locked_until - now())) / 60 FROM users")
+    return float(rows[0][0])
+
+
+async def _clear_throttle(api) -> None:
+    """Forget the separate per-account request throttle so a long test is not stopped by it."""
+    for key in await api.app.state.redis.keys("rl:login:acct:*"):
+        await api.app.state.redis.delete(key)
+
+
+async def test_each_new_lockout_lasts_longer_and_a_good_login_starts_over(api):
+    await api.register()
+    for _ in range(5):
+        await api.login(password="wrong password!!")
+    assert 14 < await _minutes_locked(api) <= 15                    # 1st lock: 15 minutes
+    await api.sql("UPDATE users SET locked_until = now() - interval '1 second'")
+    for _ in range(5):                                              # 5 fresh tries after the lock ended
+        assert (await api.login(password="wrong password!!")).status_code == 401
+    assert 59 < await _minutes_locked(api) <= 60                    # 2nd lock: 1 hour
+    await api.sql("UPDATE users SET locked_until = now() - interval '1 second'")
+    for _ in range(5):
+        await api.login(password="wrong password!!")
+    assert 239 < await _minutes_locked(api) <= 240                  # 3rd lock: 4 hours
+    await api.sql("UPDATE users SET locked_until = now() - interval '1 second'")
+    assert (await api.login()).status_code == 200                   # right password after the lock ends
+    await _clear_throttle(api)
+    for _ in range(5):
+        await api.login(password="wrong password!!")
+    assert 14 < await _minutes_locked(api) <= 15                    # forgiven: back to 15 minutes
+
+
+async def test_one_typo_after_a_lock_ends_does_not_lock_again(api):
+    await api.register()
+    for _ in range(5):
+        await api.login(password="wrong password!!")
+    await api.sql("UPDATE users SET locked_until = now() - interval '1 second'")
+    assert (await api.login(password="one more typo!!")).status_code == 401
+    assert (await api.sql("SELECT locked_until < now() FROM users"))[0][0] is True   # old lock stays expired
+    assert (await api.login()).status_code == 200
+
+
+async def test_lock_time_is_capped_at_24_hours(api, monkeypatch):
+    from app.services.auth import MAX_LOCK_MINUTES, AuthService
+    assert MAX_LOCK_MINUTES == 24 * 60
+    svc = AuthService.__new__(AuthService)
+    svc._s = type("S", (), {"login_lockout_minutes": 15})()
+    assert [svc._lock_minutes(n) for n in (1, 2, 3, 4, 5, 6, 9)] == [15, 60, 240, 960, 1440, 1440, 1440]
+
+
 async def test_parallel_guessing_cannot_slip_past_the_counter(api):
     await api.register()
     await asyncio.gather(*[api.login(password=f"guess number {i}!!") for i in range(12)])

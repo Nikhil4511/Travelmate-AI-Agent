@@ -37,6 +37,8 @@ logger = get_logger(__name__)
 
 LOGIN_FAILED = "Invalid email or password."
 LAST_SEEN_RESOLUTION = timedelta(seconds=60)  # avoid a database write on every single request
+MAX_LOCK_MINUTES = 24 * 60            # no lock ever lasts longer than a day
+LOCK_MEMORY_SECONDS = 2 * 24 * 3600   # how long the "this account was locked before" memory is kept
 
 
 @dataclass(frozen=True)
@@ -128,18 +130,26 @@ class AuthService:
             user.locked_until = None
             session = await self._create_session(db, user.id, user_agent)
             await db.commit()
+            await self._limiter.reset(f"lockstage:{user.id}")   # a good login forgives earlier lockouts
             logger.info("login_succeeded", user_id=str(user.id))
             return NewSession(session[0], session[1].idle_expires_at, session[1].absolute_expires_at, user)
+
+    def _lock_minutes(self, stage: int) -> int:
+        """1st lock = LOGIN_LOCKOUT_MINUTES (15), then x4 each time: 15, 60, 240, 960, then capped at 24 hours."""
+        return min(self._s.login_lockout_minutes * 4 ** max(stage - 1, 0), MAX_LOCK_MINUTES)
 
     async def _record_failure(self, db: AsyncSession, user_id: uuid.UUID) -> None:
         count = (await db.execute(
             update(User).where(User.id == user_id)
             .values(failed_login_count=User.failed_login_count + 1).returning(User.failed_login_count)
         )).scalar_one()
-        if count >= self._s.login_max_failures:
+        # Every `login_max_failures` wrong guesses in a row lock the account; each new lock lasts longer.
+        if count % self._s.login_max_failures == 0:
+            stage = await self._limiter.bump(f"lockstage:{user_id}", ttl_seconds=LOCK_MEMORY_SECONDS)
+            minutes = self._lock_minutes(stage)
             await db.execute(update(User).where(User.id == user_id).values(
-                locked_until=_now() + timedelta(minutes=self._s.login_lockout_minutes)))
-            logger.warning("account_locked", user_id=str(user_id), failures=count)
+                locked_until=_now() + timedelta(minutes=minutes)))
+            logger.warning("account_locked", user_id=str(user_id), failures=count, stage=stage, minutes=minutes)
         await db.commit()
 
     async def _create_session(
@@ -263,6 +273,7 @@ class AuthService:
             user.locked_until = None
             await self._revoke_all(db, user.id)  # every device must sign in again
             await db.commit()
+        await self._limiter.reset(f"lockstage:{user.id}")
         logger.info("password_reset_completed", user_id=str(user.id))
 
     # ------------------------------------------------------------------ administration

@@ -50,6 +50,7 @@ def build_pages() -> list[tuple[st.Page, str, str]]:
 
 
 def main() -> None:
+    shell.restore_prefs()
     shell.inject_styles()
     pages = build_pages()
     session = Session()

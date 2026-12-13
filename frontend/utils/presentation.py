@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
 BadgeKind = Literal["real", "cached", "estimate", "ai_notes", "demo"]
-DEMO_PRICE_TEXT = "Sample data (not a real price)"
+DEMO_PRICE_TEXT = "Live price not available"
 _BADGES: dict[str, tuple[BadgeKind, str]] = {
     "live": ("real", "Live"),
     "cached_live": ("cached", "Live · saved"),

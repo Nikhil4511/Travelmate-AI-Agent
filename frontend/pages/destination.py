@@ -35,16 +35,28 @@ with right:
         st.rerun()
 
 ui.section_title("Highlights")
-pictures = shell.call(lambda c: c.destination_pictures(dest.slug), quiet=True) or []
-cols = st.columns(3)
-for i, name in enumerate(dest.highlights):
-    with cols[i % 3]:
-        pic = next((p for p in pictures if p.name.lower() == name.lower()), None)
-        uri = pictures.card_photos({name: pic}).get(name) if pic else None
-        if uri:
-            st.image(uri, width="stretch")
-            st.caption(f"{pic.credit}. {md_link('Source', pic.page_url)}")
-        st.markdown(f"**{name}**")
+shots = shell.call(lambda c: c.destination_pictures(dest.slug), quiet=True) or []
+by_name = {p.name.lower(): p for p in shots}
+images = {name: by_name.get(name.lower()) for name in dest.highlights}
+
+
+def highlights(poll: bool) -> None:
+    """Highlight cards; the photos download in the background, so redraw until they are all there."""
+    uris, pending = pictures.card_photos(images)
+    if poll and not pending:
+        st.rerun()
+    cols = st.columns(3)
+    for i, name in enumerate(dest.highlights):
+        with cols[i % 3]:
+            pic = images[name]
+            if pic is not None and uris.get(name):
+                st.image(uris[name], width="stretch")
+                st.caption(f"{pic.credit}. {md_link('Source', pic.page_url)}")
+            st.markdown(f"**{name}**")
+
+
+_, waiting = pictures.card_photos(images)
+st.fragment(run_every=1.0 if waiting else None)(highlights)(waiting)
 
 if st.button("Back to all trip ideas", key="dest_back"):
     session.go("pages/dashboard.py" if session.authed else "pages/landing.py")

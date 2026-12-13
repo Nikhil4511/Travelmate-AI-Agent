@@ -1,0 +1,255 @@
+/* TravelMate India theme: the whole app (signed-out and signed-in pages), light and dark. Loaded when UI_THEME is
+   "india" (the default). UI_THEME=classic keeps the previous look. Colours live in the variables below only. */
+
+:root:root:root {
+  color-scheme: light;
+  --tm-bg: #fff8ec; --tm-surface: #fff; --tm-surface-raised: #fff; --tm-text: #1f1b3a; --tm-text-muted: #5b5675;
+  --tm-border: #f0e2c8; --tm-primary: #c2410c; --tm-primary-contrast: #fff;
+  --in-ink: #1f1b3a; --in-ink-2: #3a3554; --in-cream: #fff8ec; --in-surface: #fff; --in-sand: #fffdf8; --in-line: #e5d3b0;
+  --in-saffron: #f28c28; --in-btn: #f7b866; --in-btn-hover: #f2a64a; --in-saffron-dark: #c46a10; --in-teal: #0e7c86; --in-marigold: #ffb627;
+  --in-chip: #ffe2a6; --in-chip-ink: #1f1b3a; --in-notice: #fff3dc;
+  --in-deep: #1f1b3a; --in-deep-ink: #fff8ec; --in-deep-text: #e9e3f7; --in-deep-accent: #ffe3b0;
+  --in-cta-bg: #1f1b3a; --in-cta-fg: #fff8ec;
+  --in-hero-a: #fff1d6; --in-hero-b: #ffe3b0; --in-hero-c: #ffd08a; --in-shadow: rgba(31, 27, 58, .16);
+  --in-heading: "Yatra One", "Noto Serif Devanagari", "Noto Sans Devanagari", serif;
+  --in-body: Poppins, "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:root:root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --tm-bg: #14112a; --tm-surface: #1f1a3d; --tm-surface-raised: #272148; --tm-text: #f6efe0; --tm-text-muted: #b9b2d3;
+    --tm-border: #3d3669; --tm-primary: #f5a24d; --tm-primary-contrast: #1f1b3a;
+    --in-ink: #f6efe0; --in-ink-2: #d4cde8; --in-cream: #14112a; --in-surface: #1f1a3d; --in-sand: #272148; --in-line: #3d3669;
+    --in-saffron: #f5a24d; --in-btn: #f3bd78; --in-btn-hover: #eeab55; --in-saffron-dark: #b86a14; --in-teal: #5fd4cc; --in-marigold: #ffc94d;
+    --in-chip: #4a3818; --in-chip-ink: #ffe3b0; --in-notice: #2c2450;
+    --in-deep: #0d0a1f; --in-deep-ink: #f6efe0; --in-deep-text: #d4cde8; --in-deep-accent: #ffd98f;
+    --in-cta-bg: #f5a24d; --in-cta-fg: #1f1b3a;
+    --in-hero-a: #2c2350; --in-hero-b: #3b2c52; --in-hero-c: #5a3a38; --in-shadow: rgba(0, 0, 0, .55);
+  }
+}
+:root:root:root[data-theme="dark"] {
+  color-scheme: dark;
+  --tm-bg: #14112a; --tm-surface: #1f1a3d; --tm-surface-raised: #272148; --tm-text: #f6efe0; --tm-text-muted: #b9b2d3;
+  --tm-border: #3d3669; --tm-primary: #f5a24d; --tm-primary-contrast: #1f1b3a;
+  --in-ink: #f6efe0; --in-ink-2: #d4cde8; --in-cream: #14112a; --in-surface: #1f1a3d; --in-sand: #272148; --in-line: #3d3669;
+  --in-saffron: #f5a24d; --in-btn: #f3bd78; --in-btn-hover: #eeab55; --in-saffron-dark: #b86a14; --in-teal: #5fd4cc; --in-marigold: #ffc94d;
+  --in-chip: #4a3818; --in-chip-ink: #ffe3b0; --in-notice: #2c2450;
+  --in-deep: #0d0a1f; --in-deep-ink: #f6efe0; --in-deep-text: #d4cde8; --in-deep-accent: #ffd98f;
+  --in-cta-bg: #f5a24d; --in-cta-fg: #1f1b3a;
+  --in-hero-a: #2c2350; --in-hero-b: #3b2c52; --in-hero-c: #5a3a38; --in-shadow: rgba(0, 0, 0, .55);
+}
+
+/* ---- page: flat cream, no sky or mountain art */
+.stApp { background: var(--in-cream) !important; background-image: none !important; font-family: var(--in-body); color: var(--in-ink); }
+.stApp::before, .stApp::after { display: none !important; }
+.stApp p, .stApp label, .stApp span, .stApp li, .stApp button, .stApp input { font-family: var(--in-body); }
+.stApp h1, .stApp h2, .stApp h3 { color: var(--in-ink) !important; }
+.stApp h1, .stApp h2, .tm-section-title { font-family: var(--in-heading) !important; font-weight: 400 !important; letter-spacing: 0 !important; }
+.stApp h2::before, .tm-section-title::before { display: none !important; }
+.tm-section-title, .stApp h2 { padding-left: 0 !important; font-size: clamp(1.7rem, 3vw, 2.3rem) !important; margin-top: 28px; }
+
+
+.st-key-sk_search [data-testid="stWidgetLabel"] p, .st-key-sk_search label p { font-size: .8rem !important; font-weight: 600 !important; color: var(--in-ink-2) !important; text-transform: none !important; letter-spacing: 0 !important; }
+.st-key-sk_search [data-baseweb="input"], .st-key-sk_search [data-baseweb="base-input"], .st-key-sk_search [data-baseweb="select"] > div, .st-key-sk_search [data-testid="stNumberInputContainer"],
+.st-key-sk_search [data-testid="stTextInputRootElement"], .st-key-sk_search [data-testid="stDateInputField"], .st-key-sk_search [data-testid="stDateInput"] > div > div {
+  background: var(--in-sand) !important; border: 1.5px solid var(--in-line) !important; border-radius: 14px !important; min-height: 48px; box-shadow: none !important; }
+.st-key-sk_search input, .st-key-sk_search [data-baseweb="select"] * { color: var(--in-ink) !important; background-color: transparent !important; font-weight: 500; }
+.st-key-sk_search [data-baseweb="input"]:focus-within, .st-key-sk_search [data-baseweb="select"] > div:focus-within { border-color: var(--in-saffron) !important; box-shadow: 0 0 0 3px rgba(242, 140, 40, .25) !important; }
+.stApp .st-key-sk_search [data-testid="stWidgetLabel"], .stApp .st-key-sk_search [data-testid="stWidgetLabel"] * { background: transparent !important; box-shadow: none !important; }
+.stApp .st-key-sk_search form, .stApp .st-key-sk_search [data-testid="stForm"] { border: 0 !important; padding: 0 !important; background: transparent !important; }
+
+/* ---- buttons: soft pills; primary = saffron with dark text (7:1 contrast) */
+.stApp .stButton > button:not([kind="primary"]), .stApp [data-testid="stBaseButton-secondary"] {
+  background: var(--in-surface) !important; color: var(--in-ink) !important; border: 1px solid var(--in-line) !important; border-radius: 12px !important; box-shadow: none !important; min-height: 44px; font-weight: 500; }
+.stApp .stButton > button:not([kind="primary"]) p { color: var(--in-ink) !important; }
+.stApp .stButton > button:not([kind="primary"]):hover { background: var(--in-chip) !important; border-color: var(--in-saffron) !important; }
+.stApp .stButton > button[kind="primary"], .stApp [data-testid="stBaseButton-primary"], .stApp [data-testid="stBaseButton-primaryFormSubmit"], .stApp [data-testid="stLinkButton"] a[kind="primary"] {
+  background: var(--in-btn) !important; color: var(--in-ink) !important; border: 0 !important; border-radius: 12px !important; box-shadow: 0 1px 2px rgba(15,23,42,.18) !important; font-weight: 600 !important; }
+.stApp .stButton > button[kind="primary"] p { color: var(--in-ink) !important; font-weight: 600 !important; }
+
+/* ---- theme pills, trip idea cards, steps, stats */
+.st-key-themes button { min-height: 44px; }
+.sk-idea { background: var(--in-surface) !important; border: 1px solid var(--tm-border) !important; border-radius: 20px !important; overflow: hidden; box-shadow: none !important; }
+.sk-idea h3 { font-family: var(--in-body) !important; font-weight: 600 !important; font-size: 1.2rem !important; }
+.sk-idea-chips span { background: var(--in-chip) !important; color: var(--in-chip-ink) !important; border-radius: 14px !important; font-weight: 600; }
+.sk-stats { background: var(--in-deep) !important; border-radius: 24px !important; }
+.sk-stats b { color: var(--in-deep-accent) !important; font-family: var(--in-heading); font-weight: 400; }
+.sk-stats span { color: var(--in-deep-text) !important; }
+.tm-card { background: var(--in-surface) !important; border: 1px solid var(--tm-border) !important; border-radius: 20px !important; box-shadow: none !important; }
+.tm-step-num { background: var(--in-deep) !important; color: var(--in-marigold) !important; border-radius: 50% !important; }
+.tm-card h3 { font-family: var(--in-body) !important; font-weight: 600 !important; }
+
+/* ---- sign-in and other visitor pages */
+.stApp [data-testid="stTabs"] [role="tablist"] { border-bottom: 1px solid var(--in-line); }
+.stApp [data-testid="stTabs"] button[role="tab"] p { color: var(--in-ink) !important; font-weight: 600; }
+.stApp [data-testid="stTabs"] [data-baseweb="tab-highlight"] { background: var(--in-saffron) !important; }
+.stApp [data-testid="stForm"] { background: var(--in-surface) !important; border: 1px solid var(--tm-border) !important; border-radius: 20px !important; padding: 22px !important; }
+.stApp [data-testid="stForm"] [data-baseweb="input"], .stApp [data-testid="stForm"] [data-baseweb="base-input"] { background: var(--in-sand) !important; border: 1.5px solid var(--in-line) !important; border-radius: 14px !important; }
+.stApp [data-testid="stForm"] input { color: var(--in-ink) !important; background: transparent !important; }
+.stApp [data-testid="stWidgetLabel"] p { color: var(--in-ink-2) !important; }
+.tm-footer { color: var(--tm-text-muted) !important; }
+.st-key-tm_footer_links a { color: var(--in-teal) !important; }
+
+/* ---- fixes: tag text, input wrappers, notice, radios */
+.stApp .st-key-sk_search [data-baseweb="select"] div, .stApp .st-key-sk_search [data-baseweb="input"] div,
+.stApp .st-key-sk_search [data-baseweb="base-input"] div, .stApp .st-key-sk_search [data-testid="stNumberInputContainer"] div,
+.stApp .st-key-sk_search [data-testid="stDateInputField"] div { background-color: transparent !important; }
+.stApp .st-key-sk_search [data-baseweb="select"] > div, .stApp .st-key-sk_search [data-baseweb="input"],
+.stApp .st-key-sk_search [data-testid="stNumberInputContainer"], .stApp .st-key-sk_search [data-testid="stDateInputField"] { background-color: var(--in-sand) !important; }
+.stApp .st-key-sk_search [data-baseweb="radio"] > div:first-child { border-color: var(--in-saffron) !important; background: var(--in-surface) !important; }
+.stApp .st-key-sk_search [data-baseweb="radio"] > div:first-child > div { background: var(--in-saffron) !important; }
+.stApp .tm-notice { background: var(--in-notice) !important; border: 1px solid var(--in-line) !important; color: var(--in-ink) !important; }
+.stApp .tm-notice * { color: var(--in-ink) !important; }
+.stApp .stApp .st-key-sk_search div:has(> input), .stApp .stApp .st-key-sk_search [data-baseweb="select"] div,
+.stApp .stApp .st-key-sk_search [data-baseweb="input"] div, .stApp .stApp .st-key-sk_search [data-baseweb="base-input"] { background: transparent !important; background-color: transparent !important; }
+.stApp .stApp .st-key-sk_search [data-baseweb="select"] > div, .stApp .stApp .st-key-sk_search [data-baseweb="input"],
+.stApp .stApp .st-key-sk_search [data-testid="stNumberInputContainer"], .stApp .stApp .st-key-sk_search [data-testid="stDateInputField"] { background: var(--in-sand) !important; border: 1.5px solid var(--in-line) !important; }
+.stApp .stApp .st-key-sk_search [data-baseweb="radio"] input:checked + div, .stApp .stApp .st-key-sk_search [data-baseweb="radio"] > div:first-child { background: var(--in-surface) !important; border-color: var(--in-saffron) !important; }
+:root:root:root { --sk-field: var(--in-sand); --sk-field-text: var(--in-ink); }
+
+/* =====================  whole app: tokens for notices, then every page  ===================== */
+:root:root:root { --tm-info: #5a3d00; --tm-info-bg: #fff0cf; --tm-success: #14633a; --tm-success-bg: #def3e4; --tm-warning: #7a3a00; --tm-warning-bg: #ffe9c2; --tm-danger: #9b1c1c; --tm-danger-bg: #fde4e1; }
+@media (prefers-color-scheme: dark) { :root:root:root:not([data-theme="light"]) { --tm-info: #ffe3b0; --tm-info-bg: #3a2f55; --tm-success: #a8efc3; --tm-success-bg: #17402c; --tm-warning: #ffd98f; --tm-warning-bg: #4a3512; --tm-danger: #ffc9c2; --tm-danger-bg: #5a1f24; } }
+:root:root:root[data-theme="dark"] { --tm-info: #ffe3b0; --tm-info-bg: #3a2f55; --tm-success: #a8efc3; --tm-success-bg: #17402c; --tm-warning: #ffd98f; --tm-warning-bg: #4a3512; --tm-danger: #ffc9c2; --tm-danger-bg: #5a1f24; }
+
+/* icon font must not be replaced by Poppins */
+.stApp [data-testid="stIconMaterial"], .stApp span[class*="material"], .stApp [data-testid="stIconMaterial"] * { font-family: "Material Symbols Rounded", "Material Symbols Outlined" !important; }
+.stApp, .stApp p, .stApp li, .stApp .stMarkdown, .stApp [data-testid="stMarkdownContainer"] { color: var(--in-ink); }
+.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] p, .stApp small { color: var(--tm-text-muted) !important; }
+.stApp a { color: var(--in-teal); }
+.stApp h3, .stApp h4 { color: var(--in-ink) !important; font-family: var(--in-body) !important; font-weight: 600 !important; }
+
+/* header extras (signed-in) */
+[data-testid="stPopoverBody"], [data-baseweb="popover"] > div { background: var(--in-surface) !important; color: var(--in-ink) !important; border: 1px solid var(--in-line) !important; border-radius: 16px !important; }
+[data-testid="stPopoverBody"] a { color: var(--in-ink) !important; }
+[data-testid="stPopoverBody"] a:hover { background: var(--in-chip) !important; }
+
+/* cards everywhere */
+.tm-kpi, .tm-agent, .tm-row, .sk-note, .sk-cost, .sk-costsum { background: var(--in-surface) !important; background-image: none !important; border: 1px solid var(--tm-border) !important; border-radius: 18px !important; box-shadow: none !important; color: var(--in-ink) !important; }
+.tm-kpi b, .tm-kpi strong { color: var(--in-ink) !important; }
+.tm-row--selected, .tm-card--selected { border-color: var(--in-saffron) !important; box-shadow: 0 0 0 2px var(--in-saffron) inset !important; }
+.stApp [data-testid="stVerticalBlockBorderWrapper"] { border-color: var(--tm-border) !important; border-radius: 18px !important; background: var(--in-surface); }
+.stApp [data-testid="stMetric"] { background: var(--in-surface); border: 1px solid var(--tm-border); border-radius: 16px; padding: 14px 16px; }
+.stApp [data-testid="stMetricValue"], .stApp [data-testid="stMetricLabel"] * { color: var(--in-ink) !important; }
+.stApp [data-testid="stExpander"] { background: var(--in-surface); border: 1px solid var(--tm-border) !important; border-radius: 16px !important; }
+.stApp [data-testid="stExpander"] summary, .stApp [data-testid="stExpander"] summary * { color: var(--in-ink) !important; }
+.stApp [data-testid="stAlert"] { background: var(--in-notice) !important; border: 1px solid var(--in-line) !important; border-radius: 14px !important; }
+.stApp [data-testid="stAlert"] * { color: var(--in-ink) !important; }
+.tm-notice--ok { background: var(--tm-success-bg) !important; } .tm-notice--ok *, .tm-notice--ok { color: var(--tm-success) !important; }
+.tm-notice--warn { background: var(--tm-warning-bg) !important; } .tm-notice--warn *, .tm-notice--warn { color: var(--tm-warning) !important; }
+.tm-notice--error { background: var(--tm-danger-bg) !important; } .tm-notice--error *, .tm-notice--error { color: var(--tm-danger) !important; }
+
+/* every form control (not only the landing search) */
+.stApp [data-baseweb="input"], .stApp [data-baseweb="base-input"], .stApp [data-baseweb="select"] > div, .stApp [data-baseweb="textarea"],
+.stApp [data-testid="stNumberInputContainer"], .stApp [data-testid="stDateInputField"], .stApp [data-testid="stTextInputRootElement"], .stApp [data-testid="stTextArea"] textarea {
+  background: var(--in-sand) !important; border: 1.5px solid var(--in-line) !important; border-radius: 14px !important; box-shadow: none !important; }
+.stApp [data-baseweb="select"] div, .stApp input, .stApp textarea { color: var(--in-ink) !important; -webkit-text-fill-color: var(--in-ink) !important; background-color: transparent !important; }
+.stApp input::placeholder, .stApp textarea::placeholder { color: var(--tm-text-muted) !important; -webkit-text-fill-color: var(--tm-text-muted) !important; opacity: .8; }
+.stApp [data-baseweb="input"]:focus-within, .stApp [data-baseweb="select"] > div:focus-within, .stApp [data-baseweb="textarea"]:focus-within { border-color: var(--in-saffron) !important; box-shadow: 0 0 0 3px rgba(242, 140, 40, .25) !important; }
+.stApp [data-testid="stWidgetLabel"] p, .stApp label p { color: var(--in-ink-2) !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 600 !important; font-size: .85rem !important; background: transparent !important; }
+.stApp [data-testid="stWidgetLabel"], .stApp [data-testid="stWidgetLabel"] * { background: transparent !important; box-shadow: none !important; }
+.stApp [data-baseweb="menu"], .stApp [role="listbox"], [data-baseweb="popover"] ul { background: var(--in-surface) !important; color: var(--in-ink) !important; }
+[data-baseweb="popover"] li, [role="option"] { background: var(--in-surface) !important; color: var(--in-ink) !important; }
+[data-baseweb="popover"] li:hover, [role="option"][aria-selected="true"], [role="option"]:hover { background: var(--in-chip) !important; }
+.stApp [data-baseweb="checkbox"] > span, .stApp [data-baseweb="radio"] > div:first-child { border-color: var(--in-saffron) !important; }
+.stApp [data-baseweb="checkbox"] input:checked + span, .stApp [data-baseweb="checkbox"] [aria-checked="true"] > span:first-child { background: var(--in-saffron) !important; border-color: var(--in-saffron) !important; }
+.stApp [data-baseweb="radio"] [aria-checked="true"] > div:first-child, .stApp [data-baseweb="radio"] input:checked + div { background: var(--in-saffron) !important; border-color: var(--in-saffron) !important; }
+.stApp [data-testid="stSlider"] [role="slider"] { background: var(--in-saffron) !important; border-color: var(--in-saffron) !important; }
+.stApp [data-testid="stNumberInput"] button { background: transparent !important; color: var(--in-ink) !important; }
+
+/* buttons, pills, tabs on every page (and a visible keyboard focus) */
+.stApp [data-testid="stBaseButton-secondary"], .stApp .stDownloadButton button, .stApp [data-testid="stLinkButton"] a:not([kind="primary"]) { background: var(--in-surface) !important; color: var(--in-ink) !important; border: 1px solid var(--in-line) !important; border-radius: 12px !important; box-shadow: none !important; }
+.stApp [data-testid="stBaseButton-secondary"] p, .stApp .stDownloadButton button p { color: var(--in-ink) !important; }
+.stApp [data-testid="stBaseButton-primary"] *, .stApp [data-testid="stLinkButton"] a[kind="primary"] *, .stApp [data-testid="stBaseButton-primaryFormSubmit"] * { color: #1f1b3a !important; }
+.stApp [data-testid="stLinkButton"] a[kind="primary"], .stApp [data-testid="stLinkButton"] [data-testid="stBaseLinkButton-primary"] { background: var(--in-btn) !important; color: #1f1b3a !important; border: 0 !important; border-radius: 12px !important; box-shadow: 0 1px 2px rgba(15,23,42,.18) !important; font-weight: 600 !important; }
+.stApp button[data-variant="pills"], .stApp [data-testid="stPills"] button { background: var(--in-surface) !important; color: var(--in-ink) !important; border: 1px solid var(--in-line) !important; border-radius: 999px !important; box-shadow: none !important; }
+.stApp button[data-variant="pills"][aria-checked="true"], .stApp [data-testid="stPills"] button[aria-checked="true"] { background: var(--in-deep) !important; color: var(--in-deep-ink) !important; border-color: var(--in-deep) !important; }
+.stApp button[data-variant="pills"] *, .stApp [data-testid="stPills"] button * { color: inherit !important; }
+.stApp a:focus-visible, .stApp button:focus-visible, .stApp input:focus-visible, .stApp [role="tab"]:focus-visible { outline: 3px solid var(--in-saffron) !important; outline-offset: 2px; }
+.stApp [data-testid="stPageLink"] a[aria-current="page"] { background: var(--in-chip) !important; }
+.stApp [data-testid="stChatInput"], .stApp [data-testid="stChatInput"] > div { background: var(--in-sand) !important; border: 1.5px solid var(--in-line) !important; border-radius: 22px !important; box-shadow: none !important; }
+.stApp [data-testid="stChatInput"] textarea, .stApp [data-testid="stChatInput"] div { color: var(--in-ink) !important; background: transparent !important; }
+.stApp [data-testid="stChatMessage"] { background: var(--in-surface) !important; border: 1px solid var(--tm-border); border-radius: 18px; }
+.stApp [data-testid="stForm"], .stApp [data-testid="stForm"] * { color: var(--in-ink); }
+.stApp [data-testid="stFormSubmitButton"] button * { color: #1f1b3a !important; }
+.stApp hr { border-color: var(--tm-border) !important; }
+.stApp [data-testid="stDataFrame"], .stApp [data-testid="stTable"] { border: 1px solid var(--tm-border); border-radius: 14px; overflow: hidden; }
+.stApp [data-testid="stTable"] th, .stApp [data-testid="stTable"] td { color: var(--in-ink) !important; background: var(--in-surface) !important; }
+.stApp [data-testid="stSpinner"] * { color: var(--in-ink) !important; }
+.stApp [data-testid="stToast"], .stApp [data-testid="stToast"] * { background: var(--in-surface) !important; color: var(--in-ink) !important; }
+
+
+/* skin colour variables re-pointed to the India palette (the classic skin's blue/green gradients come from these) */
+:root:root:root { --tm-grad-ocean: linear-gradient(135deg, #4b3f8f 0%, #1f1b3a 100%); --tm-grad-forest: linear-gradient(135deg, #c2410c 0%, #9a3412 100%);
+  --tm-grad-bar: linear-gradient(100deg, #1f1b3a 0%, #312e81 60%, #9a3412 135%); --tm-sky-400: #f28c28; --tm-blue-600: #c46a10; --tm-green-500: #0e7c86; --tm-teal-500: #0e7c86; }
+@media (prefers-color-scheme: dark) { :root:root:root:not([data-theme="light"]) { --tm-grad-ocean: linear-gradient(135deg, #3a3270 0%, #0d0a1f 100%); } }
+:root:root:root[data-theme="dark"] { --tm-grad-ocean: linear-gradient(135deg, #3a3270 0%, #0d0a1f 100%); }
+
+/* tabs: plain saffron underline everywhere */
+.stApp [data-testid="stTabs"] button[role="tab"], .stApp [data-baseweb="tab-list"] button[role="tab"] { background: transparent !important; background-image: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; border-bottom: 3px solid transparent !important; min-height: 44px; }
+.stApp [data-testid="stTabs"] button[role="tab"][aria-selected="true"] { border-bottom-color: var(--in-saffron) !important; }
+.stApp [data-testid="stTabs"] button[role="tab"][aria-selected="true"] p, .stApp [data-testid="stTabs"] button[role="tab"] p { color: var(--in-ink) !important; }
+.stApp [data-testid="stTabs"] [data-baseweb="tab-border"] { background: var(--in-line) !important; }
+.stApp [data-testid="stBaseButton-tertiary"] { background: transparent !important; color: var(--in-ink) !important; box-shadow: none !important; }
+.tm-card--accent { border-left-color: var(--in-saffron) !important; }
+.tm-badge { border-radius: 999px !important; }
+.stApp [data-testid="stExpander"] details, .stApp [data-testid="stExpander"] summary, .stApp [data-testid="stExpander"] [data-testid="stExpanderDetails"] { background: var(--in-surface) !important; background-image: none !important; box-shadow: none !important; border-radius: 16px; }
+
+/* dark-mode and contrast fixes found on real pages */
+.stApp, [data-testid="stApp"], [data-testid="stAppViewContainer"], .stMain, [data-testid="stMain"], [data-testid="stMainBlockContainer"], .stMain .block-container { background: var(--in-cream) !important; background-image: none !important; }
+[data-testid="stHeader"], [data-testid="stToolbar"] { background: transparent !important; }
+.sk-cost-amount, .sk-cost-amount * { background: none !important; -webkit-background-clip: initial !important; background-clip: initial !important; color: var(--in-ink) !important; -webkit-text-fill-color: var(--in-ink) !important; }
+.sk-costsum span, .sk-costsum b, .sk-costsum small, .sk-costsum-side, .sk-costsum-side em { color: var(--in-ink) !important; }
+.sk-costsum span { background: var(--in-deep) !important; color: var(--in-deep-accent) !important; display: inline-block !important; padding: 4px 12px; border-radius: 999px; font-size: .75rem; }
+.sk-costsum-side em { background: var(--in-chip) !important; color: var(--in-chip-ink) !important; }
+[data-testid="stPopoverBody"] a p, [data-testid="stPopoverBody"] p, [data-testid="stPopoverBody"] span { color: var(--in-ink) !important; }
+[data-testid="stPopoverBody"] a { display: flex; border-radius: 10px; padding: 8px 12px; }
+[data-testid="stPopoverBody"] a[aria-current="page"] { background: var(--in-chip) !important; }
+.sk-cost-top, .sk-cost-top b, .sk-cost-sub { color: var(--in-ink) !important; }
+.stApp [data-testid="stVerticalBlockBorderWrapper"], .stApp [data-testid="stVerticalBlockBorderWrapper"] > div { background-image: none !important; }
+.stApp [data-testid^="stBaseLinkButton"], .stApp [data-testid="stLinkButton"] a { background-image: none !important; }
+.stApp [data-testid="stBaseLinkButton-secondary"] { background: var(--in-surface) !important; color: var(--in-ink) !important; border: 1px solid var(--in-line) !important; border-radius: 999px !important; box-shadow: none !important; }
+.stApp [data-testid="stBaseLinkButton-secondary"] * { color: var(--in-ink) !important; }
+
+/* skin panel/card variables -> India palette (light, then dark) */
+:root:root:root { --sk-card: #fffdf8; --sk-card-edge: #ecdcbc; --sk-panel: #fff; --sk-panel-edge: #f0e2c8; --sk-glow: rgba(242, 140, 40, .25); --sk-ink: #1f1b3a; --sk-sand: #f5d9a8; }
+@media (prefers-color-scheme: dark) { :root:root:root:not([data-theme="light"]) { --sk-card: #272148; --sk-card-edge: #3d3669; --sk-panel: #1f1a3d; --sk-panel-edge: #3d3669; --sk-glow: rgba(245, 162, 77, .25); --sk-ink: #f6efe0; } }
+:root:root:root[data-theme="dark"] { --sk-card: #272148; --sk-card-edge: #3d3669; --sk-panel: #1f1a3d; --sk-panel-edge: #3d3669; --sk-glow: rgba(245, 162, 77, .25); --sk-ink: #f6efe0; }
+.sk-ex-img, .sk-ex-img--loading { background: linear-gradient(135deg, var(--in-chip), var(--in-sand)) !important; }
+.sk-ex, .sk-ex-item { box-shadow: none !important; }
+.tm-card, .tm-kpi, .tm-agent, .tm-row { transform: none !important; backdrop-filter: none !important; }
+
+/* remaining skin variables (buttons, tabs, fields) -> India palette */
+:root:root:root { --sk-btn: #fff; --sk-btn-text: #1f1b3a; --sk-btn-edge: #e5d3b0; --sk-field: #fffdf8; --sk-field-text: #1f1b3a; }
+@media (prefers-color-scheme: dark) { :root:root:root:not([data-theme="light"]) { --sk-btn: #272148; --sk-btn-text: #f6efe0; --sk-btn-edge: #3d3669; --sk-field: #272148; --sk-field-text: #f6efe0; } }
+:root:root:root[data-theme="dark"] { --sk-btn: #272148; --sk-btn-text: #f6efe0; --sk-btn-edge: #3d3669; --sk-field: #272148; --sk-field-text: #f6efe0; }
+.stApp [data-testid="stTab"], .stApp button[data-baseweb="tab"] { background: transparent !important; background-image: none !important; border: 0 !important; border-bottom: 3px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+.stApp [data-testid="stTab"][aria-selected="true"], .stApp button[data-baseweb="tab"][aria-selected="true"] { background: transparent !important; border-bottom: 3px solid var(--in-saffron) !important; }
+.stApp [data-testid="stTab"] *, .stApp [data-testid="stTab"][aria-selected="true"] *, .stApp button[data-baseweb="tab"] p, .stApp button[data-baseweb="tab"][aria-selected="true"] p { color: var(--in-ink) !important; }
+.stApp [data-testid="stLinkButton"] a:not([kind="primary"]), .stApp [data-testid="stLinkButton"] a[kind="secondary"] { background: var(--in-surface) !important; background-image: none !important; box-shadow: none !important; border: 1px solid var(--in-line) !important; }
+.stApp [data-testid="stLinkButton"] a:not([kind="primary"]) * { color: var(--in-ink) !important; }
+.stApp button[kind="secondary"], .stApp [data-testid="stBaseButton-secondary"] { box-shadow: none !important; font-weight: 600 !important; }
+.stApp [data-baseweb="tab-highlight"] { background: var(--in-saffron) !important; }
+.stApp [data-testid="stCheckbox"] [data-selected="true"] > div:first-of-type, .stApp [data-testid="stCheckbox"] [aria-checked="true"] > div:first-of-type { background: var(--in-saffron) !important; border-color: var(--in-saffron) !important; }
+.stApp button[data-variant="pills"] { min-height: 40px; padding: 6px 18px !important; font-size: .92rem; }
+.stApp button[data-variant="pills"] p { font-weight: 600 !important; }
+.stApp [data-testid="stButtonGroup"] { gap: 8px; }
+.stApp .react-aria-SelectionIndicator { background: var(--in-saffron) !important; height: 3px !important; }
+.stApp [data-testid="stTabs"] [role="tablist"], .stApp [data-testid="stTabs"] [data-testid="stTabsList"] { border-bottom: 1px solid var(--in-line) !important; }
+
+/* radios and checkboxes take their colour from the Streamlit theme primaryColor (.streamlit/config.toml) */
+.stApp [data-testid="stRadioOption"]:has(input:focus-visible) { outline: 3px solid var(--in-saffron); outline-offset: 2px; border-radius: 14px; }
+
+/* date and time strip above the header, and the theme drop-down */
+.st-key-tm_theme [data-baseweb="select"] > div { border-radius: 12px !important; background: var(--in-surface) !important; }
+
+/* the home-page headline uses a wider heading font: keep it smaller so the text stays on the sky, above the waves */
+.sk-copy { max-width: 560px; }
+.sk-copy h1 { font-size: clamp(1.8rem, 3.3vw, 2.6rem) !important; line-height: 1.15 !important; letter-spacing: 0 !important; text-shadow: none !important; }
+.sk-scene { min-height: 470px; }
+@media (max-width: 820px) { .sk-scene { min-height: 460px; } }
+
+.stApp .stButton > button[kind="primary"]:hover, .stApp [data-testid="stBaseButton-primary"]:hover, .stApp [data-testid="stBaseButton-primaryFormSubmit"]:hover,
+.stApp [data-testid="stLinkButton"] a[kind="primary"]:hover { background: var(--in-btn-hover) !important; }
+
+.stApp .st-key-sk_search [data-testid="stCaptionContainer"] { color: var(--in-ink) !important; opacity: .78; }

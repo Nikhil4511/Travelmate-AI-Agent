@@ -9,6 +9,7 @@ import streamlit as st
 from components import pictures, ui
 from services.api_client import Destination
 from services.session import Session
+from utils.i18n import t
 from utils.templates import macro
 
 
@@ -25,11 +26,11 @@ def render(ideas: Sequence[Destination], *, prefix: str, session: Session, colum
                 with col:
                     ui.html(macro("idea_card", d.name, d.state, d.tagline, d.categories, uris.get(d.slug, ""), ""))
                     more, build = st.columns(2)
-                    if more.button("Read more", key=f"{prefix}_more_{d.slug}", width="stretch"):
+                    if more.button(t("Read more"), key=f"{prefix}_more_{d.slug}", width="stretch"):
                         session.destination_slug = d.slug
                         session.go("pages/destination.py")
                         st.rerun()
-                    if build.button("Build a trip", key=f"{prefix}_build_{d.slug}", type="primary", width="stretch"):
+                    if build.button(t("Build a trip"), key=f"{prefix}_build_{d.slug}", type="primary", width="stretch"):
                         session.wizard["destination_name"] = d.start_from
                         session.go("pages/create_trip.py" if session.authed else "pages/auth.py")
                         st.rerun()

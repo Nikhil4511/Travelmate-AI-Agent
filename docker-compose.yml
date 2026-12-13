@@ -113,6 +113,7 @@ services:
     restart: unless-stopped
     environment:
       API_BASE_URL: http://backend:8000
+      UI_THEME: ${UI_THEME:-india}
     ports:
       - "127.0.0.1:8501:8501"
     depends_on:

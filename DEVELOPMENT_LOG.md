@@ -704,3 +704,44 @@ Phase 3 is finished in the sandbox and waits for the owner's review/commit appro
 - Verified: backend 882 passed, frontend 121 passed, ruff and mypy clean, screenshots of Terms & Privacy (light/dark, 1280/390).
 - NOT RUN: any call to Razorpay (no network or keys in the sandbox: provider code is tested with fakes), the real
   webhook, Docker build, motion on real devices, a11y audit tool.
+
+## Phase 33 - Account lockout, CI audit, Hindi switch, Trains link, Indian-style skin
+- Backend: failed logins lock the account 15 min, then 1 h, 4 h, 16 h, capped at 24 h (level kept in Redis for 2 days,
+  cleared by a good login or a password reset). No migration. Sign-in page tells people how long a lock lasts (same text
+  for every email, so it does not reveal which accounts exist).
+- CI audit: `filelock` 4.4.2 and `litellm` 1.108.29 (older litellm required filelock<4).
+- Frontend: Hindi / English switch in the header (`utils/i18n.py`, `utils/hindi.py`). English is the default and a reload
+  starts in English. Translated: header, navigation, footer, home page, sign-in, shared notices, Trains tab. Everything
+  else (other pages, legal text, AI-written plan text, place names) stays English on purpose.
+- Trains: third tab on Flights and hotels. No timetable, fare or seat data is shown (no free official feed); it names the
+  route and links to IRCTC (`https://www.irctc.co.in/nget/train-search`, opens in a new tab). TravelMate does not book trains.
+- Look: `static/css/indian.css` (indigo header with a jaali lattice and a marigold toran edge, saffron actions, lattice over
+  the home hero). Additive only. Photos still come from Wikipedia and web image search as before.
+- Verified: frontend 131 passed, ruff clean, real-browser check of the English/Hindi switch both ways and screenshots of
+  the home page. NOT RUN: GitHub CI, e2e flows, mobile width, dark mode look, the IRCTC link itself (no network to
+  irctc.co.in), the Trains tab in a real browser.
+
+## Phase 34 — India theme for the whole app, light and dark, with a switch back (UI_THEME)
+
+- One palette (variables in `frontend/static/css/india.css`) for every page, signed out and signed in; light and dark follow the system setting.
+- Header: visitors get Plan a trip / Trains / How to plan / Terms + language + Sign in; signed-in users get Home / Plan with chat / New trip / Trains / Saved trips + More + language + profile.
+- Landing: concept-style search card with mode pills (Whole trip, Flights, Stays, Trains, Places) and "Try" chips. Trains has its own panel and page that open IRCTC (no train data of our own).
+- Fonts Poppins and Yatra One (SIL OFL) ship with the app; Streamlit theme primaryColor is saffron.
+- `UI_THEME=classic` brings the previous look back; tests run in both modes (138 passed each).
+- Checked in a real browser (Playwright, throw-away Postgres/Redis, sample plan data): light and dark on landing, sign-in, trains, dashboard, new trip, saved trips, itinerary, budget, flights/hotels, explore, book, map, assistant; mobile 390px on landing and dashboard.
+- Not run: GitHub CI, e2e flows, dark-mode check of every page (workspace, profile, admin, community), tablet width, real photos (sandbox has no internet), real IRCTC click.
+
+## Phase 35 - Two themes (same features), live clock, how-to video, calmer buttons
+- Theme picker in the header: Indian (default) and Sky blue (the original). Pastel was tried and removed. The choice only changes colours and fonts: layout and features are the same in both (the Phase 34 visitor/member headers and landing extras were removed). `?theme=` keeps the choice on reload; `UI_THEME=india|sky` sets the default (`classic` = sky).
+- Header: the "Plan trips across India" line is gone for visitors; the home page mode pills (Whole trip, Flights, Stays, Trains, Places) are kept in both themes and the Trains pill opens a direct IRCTC button (Flights & hotels also has a Trains tab). Indian primary buttons use a lighter orange.
+- Hindi switch removed (English only). `utils/hindi.py` and its tests are gone.
+- Trains is no longer a page: it is a tab on Flights & hotels with a direct IRCTC button.
+- Date and time (hours and minutes, no seconds) above the header, from the visitor's own device.
+- How to plan page: `static/video/how-to-plan.mp4` (a real Playwright recording of the UI, English captions) autoplays, muted and looping.
+- Sample prices are never shown ("Live price not available"); the Demo row was removed from the landing page. Real data needs the provider keys on the server.
+- Buttons are flatter in every theme (`polish.css`); active tab is a soft tint with an underline; the header gradient no longer animates (it showed a hard seam).
+- Phones: header wraps (theme picker visible); sun/cloud/plane decoration no longer covers the headline.
+- Checks run: ruff clean; frontend pytest in both themes (135 passed each); overlap/overflow script at 1280, 1024, 768, 390 and 320 px on landing, sign-in, dashboard, new trip, chat, saved trips, how to plan (Indian light, Pastel dark).
+- NOT RUN: CI, e2e flows, real photos (no internet in the sandbox), real IRCTC click, dark mode of every page, Sky theme at every width.
+- Fix: destination page crashed in Highlights (a variable named `pictures` hid the pictures module, and `card_photos` returns a tuple). Highlight photos now load in the background like the home cards; regression test added.
+- Trip idea cards keep the same height in a row so the Read more / Build a trip buttons line up.

@@ -6,7 +6,9 @@ import streamlit as st
 
 from components import ui
 from components.plan_page import load_plan
+from components.trains import IRCTC_URL, TRAIN_NOTE
 from services import plan as P
+from utils.i18n import t
 from utils.sanitize import md_escape
 from utils.templates import macro
 
@@ -15,7 +17,7 @@ if plan is None:
     st.stop()
 
 ui.page_title("Flights and hotels", "Options the planner compared.")
-tab_f, tab_h = st.tabs(["Flights", "Hotels"])
+tab_f, tab_h, tab_t = st.tabs([t("Flights"), t("Hotels"), t("Trains")])
 with tab_f:
     flights = P.flight_rows(plan)
     if not flights:
@@ -43,6 +45,19 @@ with tab_h:
         rows = sorted(hotels, key=lambda h: h.sort_price) if order == "Price" else hotels
         for h in rows:
             ui.html(macro("hotel_row", h))
+with tab_t:
+    request = plan.get("request") or {}
+    origin, place = str(request.get("origin") or "").strip(), str(request.get("destination") or "").strip()
+    if origin and place:
+        ui.section_title(t("Trains between {origin} and {destination}", origin=origin, destination=place))
+    st.write(t(TRAIN_NOTE))
+    if origin and place:
+        st.caption(t("On IRCTC, enter these two places and your travel date:"))
+        left, right = st.columns(2)
+        left.metric(t("From"), origin)
+        right.metric(t("To"), place)
+    st.link_button(t("Check seats on IRCTC"), IRCTC_URL, type="primary")
+    st.caption(t("Opens the IRCTC website in a new tab. TravelMate does not book trains."))
 for w in plan.get("warnings", []):
     if "booking" in w.lower() or "rating" in w.lower():
         st.caption(md_escape(str(w)))

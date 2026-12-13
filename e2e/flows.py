@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import uuid
 
@@ -67,7 +68,8 @@ def landing(page: Page) -> None:
     ready(page)
     expect(page.get_by_text("TravelMate AI").first).to_be_visible()
     expect(page.get_by_text("Plan your trip in India").first).to_be_visible()
-    expect(page.get_by_text("Discover India").first).to_be_visible()
+    # India visitor theme shows "Where in India next?"; UI_THEME=classic shows "Discover India".
+    expect(page.get_by_text(re.compile("Where in India next|Discover India")).first).to_be_visible()
     shot(page, "desktop-landing")
     body = page.inner_text("body")
     assert "Sample trip" not in body, "the landing page must not show sample plans"
@@ -75,7 +77,11 @@ def landing(page: Page) -> None:
 
 @flow("how to plan and Terms & Privacy pages open for visitors")
 def public_pages(page: Page) -> None:
-    page.get_by_role("button", name="New here? See how to plan a trip").click()
+    guide = page.get_by_role("button", name="New here? See how to plan a trip")
+    if guide.count():
+        guide.click()
+    else:
+        page.get_by_role("link", name="How to plan").first.click()
     ready(page)
     assert "Traceback" not in page.inner_text("body")
     shot(page, "desktop-guide")

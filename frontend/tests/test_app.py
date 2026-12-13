@@ -44,7 +44,7 @@ def test_plan_pages_blocked_without_access(page: str) -> None:
 def test_budget_never_shows_demo_line_amounts() -> None:
     at = run("pages/budget.py", preview=True)
     body = text(at)
-    assert "Sample data (not a real price)" in body
+    assert "Live price not available" in body
     assert "700.00 EUR" not in body
 
 

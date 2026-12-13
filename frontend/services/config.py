@@ -10,6 +10,7 @@ from dataclasses import dataclass
 class FrontendSettings:
     api_base_url: str
     request_timeout_seconds: float
+    ui_theme: str = "sky"   # default look: "india" (Indian) or "sky" (the original sky-blue look)
 
 
 def get_frontend_settings() -> FrontendSettings:
@@ -19,4 +20,7 @@ def get_frontend_settings() -> FrontendSettings:
     timeout = float(os.environ.get("API_REQUEST_TIMEOUT_SECONDS", "5"))
     if timeout <= 0:
         raise ValueError("API_REQUEST_TIMEOUT_SECONDS must be positive")
-    return FrontendSettings(api_base_url=base_url, request_timeout_seconds=timeout)
+    theme = os.environ.get("UI_THEME", "sky").strip().lower()
+    theme = "sky" if theme == "classic" else theme      # "classic" is the old name of the sky-blue look
+    return FrontendSettings(api_base_url=base_url, request_timeout_seconds=timeout,
+                            ui_theme=theme if theme in {"india", "sky"} else "sky")

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import streamlit as st
 
 from components import ui
@@ -9,6 +11,12 @@ from services.session import Session
 
 session = Session()
 ui.page_title("How to plan a trip", "New here? Pick the way that suits you. You can always change the plan later.")
+
+VIDEO = Path(__file__).resolve().parent.parent / "static" / "video" / "how-to-plan.mp4"
+if VIDEO.exists():
+    ui.section_title("Watch: plan a trip in under a minute")
+    st.video(str(VIDEO), autoplay=True, muted=True, loop=True)
+    st.caption("A real screen recording of the app: sign up, open the quick form, fill From, To and dates.")
 
 HOME = "pages/dashboard.py" if session.authed else "pages/landing.py"
 WAYS = [

@@ -1,0 +1,32 @@
+/* Pastel theme: soft rose, lavender and mint. Only changes the colour variables of india.css (light and dark). */
+:root:root:root:root {
+  --tm-bg: #fff6f8; --tm-surface: #fff; --tm-surface-raised: #fff; --tm-text: #3a3356; --tm-text-muted: #6c6488;
+  --tm-border: #f1dfe8; --tm-primary: #c2410c;
+  --in-ink: #3a3356; --in-ink-2: #51496f; --in-cream: #fff6f8; --in-surface: #fff; --in-sand: #fffafc; --in-line: #ead7e3;
+  --in-saffron: #ff9db1; --in-saffron-dark: #e5758f; --in-teal: #2f8f83; --in-marigold: #ffb3c1;
+  --in-chip: #e9e2ff; --in-chip-ink: #3a3356; --in-notice: #f3eefe;
+  --in-deep: #3a3356; --in-deep-ink: #fff6f8; --in-deep-text: #e6e0f7; --in-deep-accent: #ffd6df;
+  --in-cta-bg: #3a3356; --in-cta-fg: #fff6f8;
+  --in-hero-a: #ffe9ef; --in-hero-b: #f1e6ff; --in-hero-c: #dff5ee; --in-shadow: rgba(58, 51, 86, .14);
+  --sk-card: #fffafc; --sk-card-edge: #ead7e3; --sk-panel: #fff; --sk-panel-edge: #f1dfe8; --sk-glow: rgba(255, 157, 177, .3);
+  --sk-btn: #fff; --sk-btn-text: #3a3356; --sk-btn-edge: #ead7e3; --sk-field: #fffafc; --sk-field-text: #3a3356; --sk-ink: #3a3356;
+  --tm-grad-ocean: linear-gradient(135deg, #8d7bd6 0%, #5b4b9a 100%); --tm-grad-forest: linear-gradient(135deg, #d9587a 0%, #b53a5d 100%);
+  --tm-grad-bar: linear-gradient(100deg, #5b4b9a 0%, #8d7bd6 60%, #d9587a 135%); --tm-sky-400: #ff9db1; --tm-blue-600: #e5758f;
+  --tm-info: #4b3d8f; --tm-info-bg: #ece6ff; --tm-warning: #7a3a00; --tm-warning-bg: #ffeede;
+}
+@media (prefers-color-scheme: dark) {
+  :root:root:root:root:not([data-theme="light"]) {
+    --tm-bg: #1c1930; --tm-surface: #272240; --tm-surface-raised: #2f2950; --tm-text: #f7eef5; --tm-text-muted: #c3bad9; --tm-border: #443c6b;
+    --in-ink: #f7eef5; --in-ink-2: #ddd4ec; --in-cream: #1c1930; --in-surface: #272240; --in-sand: #2f2950; --in-line: #443c6b;
+    --in-saffron: #ff9db1; --in-saffron-dark: #c75d77; --in-teal: #7fe0d2; --in-marigold: #ffb3c1;
+    --in-chip: #3f3566; --in-chip-ink: #ffe3ea; --in-notice: #322b55;
+    --in-deep: #120f22; --in-deep-ink: #f7eef5; --in-deep-text: #ddd4ec; --in-deep-accent: #ffc6d3;
+    --in-cta-bg: #ff9db1; --in-cta-fg: #2a2140;
+    --in-hero-a: #3a2c58; --in-hero-b: #2f2a55; --in-hero-c: #2a4a52; --in-shadow: rgba(0, 0, 0, .55);
+    --sk-card: #2f2950; --sk-card-edge: #443c6b; --sk-panel: #272240; --sk-panel-edge: #443c6b;
+    --sk-btn: #2f2950; --sk-btn-text: #f7eef5; --sk-btn-edge: #443c6b; --sk-field: #2f2950; --sk-field-text: #f7eef5; --sk-ink: #f7eef5;
+    --tm-info: #e6dcff; --tm-info-bg: #3f3566; --tm-warning: #ffd9b3; --tm-warning-bg: #4a3320;
+  }
+}
+.stApp [data-testid="stBaseButton-primary"] *, .stApp [data-testid="stFormSubmitButton"] button *, .stApp [data-testid="stLinkButton"] a[kind="primary"] * { color: #2a2140 !important; }
+.stApp .stButton > button[kind="primary"], .stApp [data-testid="stBaseButton-primary"] { color: #2a2140 !important; }

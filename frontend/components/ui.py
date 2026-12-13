@@ -7,6 +7,7 @@ from typing import Any
 
 import streamlit as st
 
+from utils.i18n import t
 from utils.presentation import Badge
 from utils.templates import macro
 
@@ -20,16 +21,16 @@ def html(markup: str) -> None:
 
 
 def page_title(title: str, sub: str = "") -> None:
-    html(macro("page_title", title, sub))
+    html(macro("page_title", t(title), t(sub)))
 
 
 def section_title(text: str) -> None:
-    html(macro("section_title", text))
+    html(macro("section_title", t(text)))
 
 
 def notice(kind: str, title: str, text: str) -> None:
     """kind: info | warn | demo | error | ok"""
-    html(macro("notice", kind, title, text))
+    html(macro("notice", kind, t(title), t(text)))
 
 
 def sample_banner() -> None:

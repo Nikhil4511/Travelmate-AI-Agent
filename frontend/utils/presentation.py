@@ -1,7 +1,7 @@
 """How data is PRESENTED. Mirror of backend/app/schemas/presentation.py (the frontend image cannot import the backend);
 backend/tests/unit/test_frontend_presentation_parity.py keeps the two identical.
 
-Rules: DEMO amounts are never shown (replaced by "Sample data (not a real price)"); unknown
+Rules: DEMO amounts are never shown (replaced by "Live price not available"); unknown
 provenance fails closed as demo; estimates are labelled; cached data shows its age; only live and
 cached-live data count as real.
 """

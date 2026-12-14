@@ -42,3 +42,6 @@ HTTP clients do not follow redirects; containers run as non-root, Postgres/Redis
 - The LLM provider and LangSmith receive trip data (LangSmith: structure only by default).
 - Not done: independent penetration test, fuzzing, load/DoS testing beyond request-size and rate limits, Docker image scan
   (no Docker in the sandbox), TLS (terminate at the proxy).
+
+## orjson 3.13.0: accepted risk (PYSEC-2026-4403, 4404, 4405, 4406)
+pip-audit lists no fixed version and 3.13.0 is the newest release. Ignored in CI until a fixed orjson is published; re-run pip-audit without the ignores when upgrading.

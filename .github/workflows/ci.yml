@@ -58,6 +58,7 @@ jobs:
       - run: bandit -q -r backend/app -ll
       - run: pip-audit -r frontend/requirements.txt --no-deps --disable-pip
       # filelock: accepted risk, see docs/SECURITY_AUDIT.md (litellm pins filelock<4; fixes exist only in 4.x).
+      # orjson 3.13.0 (latest release): PYSEC-2026-4403..4406 list no fixed version yet; re-check when a newer orjson ships.
       - run: >
           pip-audit -r backend/requirements.txt --no-deps --disable-pip
           --ignore-vuln CVE-2026-112940 --ignore-vuln CVE-2026-112913 --ignore-vuln CVE-2026-112907
@@ -65,6 +66,8 @@ jobs:
           --ignore-vuln CVE-2026-112909 --ignore-vuln CVE-2026-112911 --ignore-vuln CVE-2026-112939
           --ignore-vuln CVE-2026-112915 --ignore-vuln CVE-2026-112935 --ignore-vuln CVE-2026-112912
           --ignore-vuln CVE-2026-112908
+          --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404
+          --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
 
   docker:
     runs-on: ubuntu-24.04

@@ -4,7 +4,7 @@ so a demo price cannot reach the screen without its label.
 Rules (enforced here and by tests):
 - LIVE / CACHED_LIVE: shown as real data (cached data shows its age).
 - ESTIMATED: shown as "Estimate" (our own calculation, never a quote).
-- DEMO: NEVER shown as a price. The amount is withheld and replaced by "Sample data (not a real price)".
+- DEMO: NEVER shown as a price. The amount is withheld and replaced by "Live price not available".
 - Anything unknown is treated like DEMO (fail closed).
 """
 
@@ -21,7 +21,7 @@ from app.schemas.provider import Provenance
 
 BadgeKind = Literal["real", "cached", "estimate", "ai_notes", "demo"]
 
-DEMO_PRICE_TEXT = "Sample data (not a real price)"
+DEMO_PRICE_TEXT = "Live price not available"
 _BADGES: dict[str, tuple[BadgeKind, str]] = {
     Provenance.LIVE.value: ("real", "Live"),
     Provenance.CACHED_LIVE.value: ("cached", "Live · saved"),

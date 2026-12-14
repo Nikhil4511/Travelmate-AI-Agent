@@ -103,5 +103,5 @@ jobs:
           pip install playwright==1.63.0 && playwright install --with-deps chromium
       - run: E2E_PYTHON=python .venv-backend/bin/python e2e/stack.py
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: {name: e2e-screenshots, path: e2e/screenshots}

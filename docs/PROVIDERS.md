@@ -22,7 +22,7 @@ Set `WEATHER_PROVIDER=demo` / `DISCOVERY_PROVIDER=demo` for fully offline develo
 - No provider ever falls back to demo data silently. If the live API is down: a saved copy is used and labelled with its age;
   if there is none, the stage fails with a typed error and the plan is `partial`.
 - **Demo flight/hotel prices are never displayed as prices.** UI and API must format money with
-  `app.schemas.presentation.price_display()`: demo amounts are withheld and replaced by "Sample data (not a real price)";
+  `app.schemas.presentation.price_display()`: demo amounts are withheld and replaced by "Live price not available";
   unknown provenance fails closed the same way; estimates are shown as "estimate"; cached data shows its age.
   `data_badges(plan.data_sources)` gives the per-area badge (Live / Real (saved copy) / Estimate / AI notes / Sample data).
 

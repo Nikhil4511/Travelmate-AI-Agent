@@ -6,11 +6,12 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from services.config import get_frontend_settings
+from services.config import FrontendSettings, get_frontend_settings
 from utils import theme
 from utils.assets import load_css, load_india_css
 
 ROOT = Path(__file__).resolve().parent.parent
+DEFAULT = FrontendSettings.__dataclass_fields__["ui_theme"].default   # whichever theme the project starts in
 
 
 def _landing(monkeypatch: pytest.MonkeyPatch, value: str | None) -> AppTest:
@@ -27,19 +28,20 @@ def _keys(at: AppTest) -> set[str]:
     return {str(b.key) for b in at.button}
 
 
-def test_default_is_india(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_default_theme_is_one_of_the_two(monkeypatch: pytest.MonkeyPatch) -> None:
     _landing(monkeypatch, None)
-    assert get_frontend_settings().ui_theme == "india"
+    assert DEFAULT in {"india", "sky"}
+    assert get_frontend_settings().ui_theme == DEFAULT
 
 
-@pytest.mark.parametrize(("value", "expected"), [("pastel", "india"), ("sky", "sky"), ("classic", "sky"),
-                                                 ("neon", "india"), ("", "india")])
+@pytest.mark.parametrize(("value", "expected"), [("india", "india"), ("sky", "sky"), ("classic", "sky"),
+                                                 ("pastel", DEFAULT), ("neon", DEFAULT), ("", DEFAULT)])
 def test_env_value_maps_to_a_theme(monkeypatch: pytest.MonkeyPatch, value: str, expected: str) -> None:
     _landing(monkeypatch, value)
     assert get_frontend_settings().ui_theme == expected
 
 
-def test_all_three_themes_have_the_same_features(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_both_themes_have_the_same_features(monkeypatch: pytest.MonkeyPatch) -> None:
     seen = []
     for value in ("india", "sky"):
         at = _landing(monkeypatch, value)

@@ -24,6 +24,8 @@ Planning a trip means juggling flights, hotels, weather, places and money in a d
 - **Places and weather:** places to visit (OpenStreetMap), weather for your dates (Open-Meteo), and a map of the itinerary.
 - **Budget:** INR by default, plus neighbouring-country currencies, USD and EUR; shows how many travellers the budget covers.
 
+<img width="959" height="437" alt="Screenshot 2026-12-18 145508" src="https://github.com/user-attachments/assets/68715872-f210-4c5e-bad7-04c0b12dc002" />
+
 ### Your trips
 - **Itinerary, map and budget pages**, a dashboard, and **saved trips** you can open, duplicate, delete or export as **PDF**.
 - **Destination explorer:** photos, highlights and "read more" links related to your trip only.

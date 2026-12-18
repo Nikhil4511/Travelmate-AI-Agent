@@ -112,8 +112,6 @@ SERPAPI_API_KEY=...
 
 Without keys the app still runs, with AI and live flight/hotel features off.
 
-Full code map: [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md). Set the default theme with `UI_THEME=india` or `sky`.
-
 On Windows see `docs/DEVELOPMENT_WINDOWS.md`. To deploy, see `docs/DEPLOYMENT.md` (a server with Docker Compose) or `docs/RAILWAY_DEPLOY.md` (Railway).
 
 Optional test payments: set `PAYMENT_PROVIDER=razorpay` with your own **test** keys (`rzp_test_...`) in `.env` or your host's variables. Never commit keys.
@@ -139,4 +137,4 @@ scripts/    Env generator, health and live-provider check scripts
 
 ## Author
 
-Nikhil Pal. Built with AI-assisted development; the development history is in `DEVELOPMENT_LOG.md` and requirements status in `REQUIREMENTS_CHECKLIST.md`.
+Nikhil Pal.

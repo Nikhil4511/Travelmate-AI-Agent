@@ -1,0 +1,32 @@
+# Secrets (never commit)
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+
+# Python
+.venv*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local data and logs
+pgdata/
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Misc
+node_modules/
+*.zip
+txt.txt

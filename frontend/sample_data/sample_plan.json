@@ -1,0 +1,909 @@
+{
+  "schema_version": "1",
+  "status": "complete",
+  "generated_at": "2026-11-12T00:19:09.366939Z",
+  "summary": "2-night trip to Lisbon from Delhi for 2 travellers, 2027-03-01 to 2027-03-03. Estimated total: 1425.60 EUR. Flight, hotel, weather and place details are SAMPLE data, not real prices or availability.",
+  "request": {
+    "destination": "Lisbon",
+    "origin": "Delhi",
+    "start_date": "2027-03-01",
+    "end_date": "2027-03-03",
+    "travelers": 2,
+    "budget_total": "5000.0",
+    "currency": "EUR",
+    "interests": [
+      "food",
+      "history"
+    ]
+  },
+  "destination": {
+    "destination": "Lisbon",
+    "overview": "A hilly coastal capital known for tiled streets, trams and long lunches. This text is a scripted SAMPLE, not researched travel advice.",
+    "attractions": [
+      "Old town viewpoints",
+      "River-front promenade",
+      "Historic tram line"
+    ],
+    "hidden_gems": [
+      "Quiet neighbourhood bakeries",
+      "Small fado evenings"
+    ],
+    "best_seasons": [
+      "Spring",
+      "Early autumn"
+    ],
+    "cultural_notes": [
+      "Dinner is usually late",
+      "Tipping is modest"
+    ],
+    "alternatives": [
+      "Porto",
+      "Seville"
+    ],
+    "grounding": "model_knowledge_unverified",
+    "sources": []
+  },
+  "flights": {
+    "provider": "demo",
+    "provenance": "demo",
+    "disclaimer": "Sample data for development. Not a real price, rating or availability.",
+    "options": [
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.351400Z",
+        "airline": "Sample Wings (sample)",
+        "flight_number": "DEMO-101",
+        "departure_at": "2027-03-01T10:30:00",
+        "arrival_at": "2027-03-01T16:28:00",
+        "duration_minutes": 358,
+        "stops": 1,
+        "price": "700.00",
+        "currency": "EUR",
+        "booking_url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.351363Z",
+        "airline": "Demo Air (sample)",
+        "flight_number": "DEMO-100",
+        "departure_at": "2027-03-01T06:30:00",
+        "arrival_at": "2027-03-01T11:59:00",
+        "duration_minutes": 329,
+        "stops": 0,
+        "price": "998.00",
+        "currency": "EUR",
+        "booking_url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.351411Z",
+        "airline": "Example Jet (sample)",
+        "flight_number": "DEMO-102",
+        "departure_at": "2027-03-01T14:30:00",
+        "arrival_at": "2027-03-01T20:25:00",
+        "duration_minutes": 355,
+        "stops": 2,
+        "price": "1304.00",
+        "currency": "EUR",
+        "booking_url": null
+      }
+    ],
+    "highlights": {
+      "cheapest": "DEMO-101",
+      "fastest": "DEMO-100",
+      "fewest_stops": "DEMO-100"
+    },
+    "airlines": [
+      "Demo Air (sample)",
+      "Example Jet (sample)",
+      "Sample Wings (sample)"
+    ],
+    "price_min": "700.00",
+    "price_max": "1304.00",
+    "booking_links": [],
+    "notes": [
+      "Layover durations are not supplied by providers; only the number of stops is compared.",
+      "The provider returned no booking links."
+    ]
+  },
+  "selected_flight": "DEMO-101",
+  "hotels": {
+    "provider": "demo",
+    "provenance": "demo",
+    "disclaimer": "Sample data for development. Not a real price, rating or availability.",
+    "nights": 2,
+    "hotels": [
+      {
+        "option": {
+          "provider": "demo",
+          "provenance": "demo",
+          "fetched_at": "2026-11-12T00:19:09.352764Z",
+          "name": "Demo Budget Stay (sample)",
+          "price_per_night": "73.00",
+          "currency": "EUR",
+          "rating": null,
+          "amenities": [
+            "wifi"
+          ],
+          "booking_url": null
+        },
+        "total_price": "146.00",
+        "within_limit": null
+      },
+      {
+        "option": {
+          "provider": "demo",
+          "provenance": "demo",
+          "fetched_at": "2026-11-12T00:19:09.352787Z",
+          "name": "Demo Comfort Hotel (sample)",
+          "price_per_night": "111.00",
+          "currency": "EUR",
+          "rating": null,
+          "amenities": [
+            "wifi",
+            "breakfast"
+          ],
+          "booking_url": null
+        },
+        "total_price": "222.00",
+        "within_limit": null
+      },
+      {
+        "option": {
+          "provider": "demo",
+          "provenance": "demo",
+          "fetched_at": "2026-11-12T00:19:09.352794Z",
+          "name": "Demo Grand Resort (sample)",
+          "price_per_night": "267.00",
+          "currency": "EUR",
+          "rating": null,
+          "amenities": [
+            "wifi",
+            "breakfast",
+            "pool",
+            "spa"
+          ],
+          "booking_url": null
+        },
+        "total_price": "534.00",
+        "within_limit": null
+      }
+    ],
+    "highlights": {
+      "cheapest": "Demo Budget Stay (sample)"
+    },
+    "booking_links": [],
+    "notes": [
+      "No ratings are available from this provider; none are shown.",
+      "The provider returned no booking links."
+    ]
+  },
+  "selected_hotel": "Demo Budget Stay (sample)",
+  "weather": {
+    "provider": "demo",
+    "provenance": "demo",
+    "disclaimer": "Sample data for development. Not a real price, rating or availability.",
+    "data_kind": "climate_normal",
+    "attribution": null,
+    "days": [
+      {
+        "weather": {
+          "provider": "demo",
+          "provenance": "demo",
+          "fetched_at": "2026-11-12T00:19:09.354178Z",
+          "day": "2027-03-01",
+          "temp_min_c": 11.0,
+          "temp_max_c": 18.0,
+          "precipitation_probability_pct": 12,
+          "condition": "sunny (sample)",
+          "kind": "climate_normal"
+        },
+        "outdoor_suitable": true,
+        "reasons": [],
+        "alternatives": []
+      },
+      {
+        "weather": {
+          "provider": "demo",
+          "provenance": "demo",
+          "fetched_at": "2026-11-12T00:19:09.354195Z",
+          "day": "2027-03-02",
+          "temp_min_c": 19.0,
+          "temp_max_c": 23.0,
+          "precipitation_probability_pct": 16,
+          "condition": "sunny (sample)",
+          "kind": "climate_normal"
+        },
+        "outdoor_suitable": true,
+        "reasons": [],
+        "alternatives": []
+      },
+      {
+        "weather": {
+          "provider": "demo",
+          "provenance": "demo",
+          "fetched_at": "2026-11-12T00:19:09.354203Z",
+          "day": "2027-03-03",
+          "temp_min_c": 15.0,
+          "temp_max_c": 22.0,
+          "precipitation_probability_pct": 85,
+          "condition": "rain (sample)",
+          "kind": "climate_normal"
+        },
+        "outdoor_suitable": false,
+        "reasons": [
+          "precipitation probability 85%",
+          "conditions: rain (sample)"
+        ],
+        "alternatives": [
+          "museums and galleries",
+          "covered markets",
+          "cafes and long meals",
+          "indoor workshops"
+        ]
+      }
+    ],
+    "notes": [
+      "Climate averages describe a typical year for these dates; they are NOT a forecast."
+    ]
+  },
+  "places": {
+    "provider": "demo",
+    "provenance": "demo",
+    "disclaimer": "Sample data for development. Not a real price, rating or availability.",
+    "attribution": null,
+    "places": [
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349302Z",
+        "place_id": "demo-restaurant-1",
+        "name": "Demo Bistro 1 (sample)",
+        "category": "restaurant",
+        "latitude": 35.98325,
+        "longitude": 49.0065,
+        "opens": "12:00",
+        "closes": "22:00",
+        "typical_visit_minutes": 75,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349321Z",
+        "place_id": "demo-restaurant-2",
+        "name": "Demo Bistro 2 (sample)",
+        "category": "restaurant",
+        "latitude": 35.9985,
+        "longitude": 49.0105,
+        "opens": "12:00",
+        "closes": "22:00",
+        "typical_visit_minutes": 75,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349328Z",
+        "place_id": "demo-restaurant-3",
+        "name": "Demo Bistro 3 (sample)",
+        "category": "restaurant",
+        "latitude": 36.0195,
+        "longitude": 49.00425,
+        "opens": "12:00",
+        "closes": "22:00",
+        "typical_visit_minutes": 75,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349334Z",
+        "place_id": "demo-restaurant-4",
+        "name": "Demo Bistro 4 (sample)",
+        "category": "restaurant",
+        "latitude": 36.00425,
+        "longitude": 48.99175,
+        "opens": "12:00",
+        "closes": "22:00",
+        "typical_visit_minutes": 75,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349342Z",
+        "place_id": "demo-cafe-1",
+        "name": "Demo Café 1 (sample)",
+        "category": "cafe",
+        "latitude": 36.00925,
+        "longitude": 48.98275,
+        "opens": "08:00",
+        "closes": "18:00",
+        "typical_visit_minutes": 40,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349349Z",
+        "place_id": "demo-cafe-2",
+        "name": "Demo Café 2 (sample)",
+        "category": "cafe",
+        "latitude": 36.003,
+        "longitude": 49.0195,
+        "opens": "08:00",
+        "closes": "18:00",
+        "typical_visit_minutes": 40,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349356Z",
+        "place_id": "demo-cafe-3",
+        "name": "Demo Café 3 (sample)",
+        "category": "cafe",
+        "latitude": 36.0155,
+        "longitude": 49.01125,
+        "opens": "08:00",
+        "closes": "18:00",
+        "typical_visit_minutes": 40,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349364Z",
+        "place_id": "demo-cafe-4",
+        "name": "Demo Café 4 (sample)",
+        "category": "cafe",
+        "latitude": 36.004,
+        "longitude": 49.012,
+        "opens": "08:00",
+        "closes": "18:00",
+        "typical_visit_minutes": 40,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349371Z",
+        "place_id": "demo-shopping-1",
+        "name": "Demo Market 1 (sample)",
+        "category": "shopping",
+        "latitude": 36.01125,
+        "longitude": 49.024,
+        "opens": "10:00",
+        "closes": "20:00",
+        "typical_visit_minutes": 60,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349377Z",
+        "place_id": "demo-shopping-2",
+        "name": "Demo Market 2 (sample)",
+        "category": "shopping",
+        "latitude": 36.00225,
+        "longitude": 48.97675,
+        "opens": "10:00",
+        "closes": "20:00",
+        "typical_visit_minutes": 60,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349382Z",
+        "place_id": "demo-shopping-3",
+        "name": "Demo Market 3 (sample)",
+        "category": "shopping",
+        "latitude": 35.99775,
+        "longitude": 48.98,
+        "opens": "10:00",
+        "closes": "20:00",
+        "typical_visit_minutes": 60,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349628Z",
+        "place_id": "demo-shopping-4",
+        "name": "Demo Market 4 (sample)",
+        "category": "shopping",
+        "latitude": 36.01325,
+        "longitude": 48.998,
+        "opens": "10:00",
+        "closes": "20:00",
+        "typical_visit_minutes": 60,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349640Z",
+        "place_id": "demo-attraction-1",
+        "name": "Demo Landmark 1 (sample)",
+        "category": "attraction",
+        "latitude": 35.98025,
+        "longitude": 49.00075,
+        "opens": "09:00",
+        "closes": "17:00",
+        "typical_visit_minutes": 90,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349647Z",
+        "place_id": "demo-attraction-2",
+        "name": "Demo Landmark 2 (sample)",
+        "category": "attraction",
+        "latitude": 36.011,
+        "longitude": 49.0235,
+        "opens": "09:00",
+        "closes": "17:00",
+        "typical_visit_minutes": 90,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349653Z",
+        "place_id": "demo-attraction-3",
+        "name": "Demo Landmark 3 (sample)",
+        "category": "attraction",
+        "latitude": 35.98975,
+        "longitude": 48.99825,
+        "opens": "09:00",
+        "closes": "17:00",
+        "typical_visit_minutes": 90,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349701Z",
+        "place_id": "demo-attraction-4",
+        "name": "Demo Landmark 4 (sample)",
+        "category": "attraction",
+        "latitude": 36.00175,
+        "longitude": 49.02075,
+        "opens": "09:00",
+        "closes": "17:00",
+        "typical_visit_minutes": 90,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349713Z",
+        "place_id": "demo-experience-1",
+        "name": "Demo Workshop 1 (sample)",
+        "category": "experience",
+        "latitude": 36.01225,
+        "longitude": 48.977,
+        "opens": "10:00",
+        "closes": "16:00",
+        "typical_visit_minutes": 120,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349720Z",
+        "place_id": "demo-experience-2",
+        "name": "Demo Workshop 2 (sample)",
+        "category": "experience",
+        "latitude": 36.0195,
+        "longitude": 49.0205,
+        "opens": "10:00",
+        "closes": "16:00",
+        "typical_visit_minutes": 120,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349726Z",
+        "place_id": "demo-experience-3",
+        "name": "Demo Workshop 3 (sample)",
+        "category": "experience",
+        "latitude": 36.0045,
+        "longitude": 49.00575,
+        "opens": "10:00",
+        "closes": "16:00",
+        "typical_visit_minutes": 120,
+        "rating": null,
+        "url": null
+      },
+      {
+        "provider": "demo",
+        "provenance": "demo",
+        "fetched_at": "2026-11-12T00:19:09.349732Z",
+        "place_id": "demo-experience-4",
+        "name": "Demo Workshop 4 (sample)",
+        "category": "experience",
+        "latitude": 35.989,
+        "longitude": 48.981,
+        "opens": "10:00",
+        "closes": "16:00",
+        "typical_visit_minutes": 120,
+        "rating": null,
+        "url": null
+      }
+    ],
+    "by_category": {
+      "restaurant": [
+        "demo-restaurant-1",
+        "demo-restaurant-2",
+        "demo-restaurant-3",
+        "demo-restaurant-4"
+      ],
+      "cafe": [
+        "demo-cafe-1",
+        "demo-cafe-2",
+        "demo-cafe-3",
+        "demo-cafe-4"
+      ],
+      "shopping": [
+        "demo-shopping-1",
+        "demo-shopping-2",
+        "demo-shopping-3",
+        "demo-shopping-4"
+      ],
+      "attraction": [
+        "demo-attraction-1",
+        "demo-attraction-2",
+        "demo-attraction-3",
+        "demo-attraction-4"
+      ],
+      "experience": [
+        "demo-experience-1",
+        "demo-experience-2",
+        "demo-experience-3",
+        "demo-experience-4"
+      ]
+    },
+    "centroid": [
+      36.0034875,
+      49.0022375
+    ],
+    "notes": []
+  },
+  "budget": {
+    "currency": "EUR",
+    "lines": [
+      {
+        "category": "flights",
+        "label": "Sample Wings (sample) DEMO-101",
+        "amount": "700.00",
+        "currency": "EUR",
+        "basis": "provider price for the searched party (demo, demo)",
+        "provenance": "demo"
+      },
+      {
+        "category": "accommodation",
+        "label": "Demo Budget Stay (sample)",
+        "amount": "146.00",
+        "currency": "EUR",
+        "basis": "73.00 EUR x 2 nights (demo, demo)",
+        "provenance": "demo"
+      },
+      {
+        "category": "food",
+        "label": "Food",
+        "amount": "240.00",
+        "currency": "EUR",
+        "basis": "PLACEHOLDER allowance 40.00 EUR per person per day x 2 x 3 days; not destination-specific",
+        "provenance": "estimated"
+      },
+      {
+        "category": "activities",
+        "label": "Activities",
+        "amount": "150.00",
+        "currency": "EUR",
+        "basis": "PLACEHOLDER allowance 25.00 EUR per person per day x 2 x 3 days; not destination-specific",
+        "provenance": "estimated"
+      },
+      {
+        "category": "local_transport",
+        "label": "Local transport",
+        "amount": "60.00",
+        "currency": "EUR",
+        "basis": "PLACEHOLDER allowance 10.00 EUR per person per day x 2 x 3 days; not destination-specific",
+        "provenance": "estimated"
+      },
+      {
+        "category": "other",
+        "label": "Contingency",
+        "amount": "129.60",
+        "currency": "EUR",
+        "basis": "10% of the lines above",
+        "provenance": "estimated"
+      }
+    ],
+    "total": "1425.60",
+    "budget": "5000.00",
+    "remaining": "3574.40",
+    "over_budget": false,
+    "complete": true,
+    "unconverted": [],
+    "contains_demo_data": true,
+    "savings": [],
+    "assumptions": {
+      "food_per_person_day": "40.00",
+      "activities_per_person_day": "25.00",
+      "local_transport_per_person_day": "10.00",
+      "contingency_percent": "10"
+    },
+    "notes": [
+      "Includes sample (demo) prices: this total is not a real quote."
+    ]
+  },
+  "itinerary": {
+    "days": [
+      {
+        "day_number": 1,
+        "activities": [
+          {
+            "start_time": "09:30",
+            "end_time": "10:15",
+            "kind": "meal",
+            "title": "Slow breakfast",
+            "place_id": "demo-cafe-1",
+            "notes": "Start gently after the flight."
+          },
+          {
+            "start_time": "10:45",
+            "end_time": "12:15",
+            "kind": "sightseeing",
+            "title": "First landmark",
+            "place_id": "demo-attraction-1",
+            "notes": "Orientation walk."
+          },
+          {
+            "start_time": "13:00",
+            "end_time": "14:15",
+            "kind": "meal",
+            "title": "Long lunch",
+            "place_id": "demo-restaurant-1",
+            "notes": "Try the set menu."
+          },
+          {
+            "start_time": "15:00",
+            "end_time": "16:30",
+            "kind": "sightseeing",
+            "title": "Second landmark",
+            "place_id": "demo-attraction-3",
+            "notes": "Golden-hour light later in the day."
+          }
+        ]
+      },
+      {
+        "day_number": 2,
+        "activities": [
+          {
+            "start_time": "09:30",
+            "end_time": "10:15",
+            "kind": "meal",
+            "title": "Coffee stop",
+            "place_id": "demo-cafe-2",
+            "notes": "Local pastries."
+          },
+          {
+            "start_time": "10:45",
+            "end_time": "12:30",
+            "kind": "sightseeing",
+            "title": "Old quarter",
+            "place_id": "demo-attraction-2",
+            "notes": "Wear comfortable shoes."
+          },
+          {
+            "start_time": "13:15",
+            "end_time": "14:30",
+            "kind": "meal",
+            "title": "Lunch",
+            "place_id": "demo-restaurant-2",
+            "notes": "Book ahead if you can."
+          },
+          {
+            "start_time": "15:15",
+            "end_time": "16:30",
+            "kind": "free_time",
+            "title": "Market browse",
+            "place_id": "demo-shopping-1",
+            "notes": "Good for small gifts."
+          }
+        ]
+      },
+      {
+        "day_number": 3,
+        "activities": [
+          {
+            "start_time": "09:45",
+            "end_time": "10:30",
+            "kind": "meal",
+            "title": "Breakfast",
+            "place_id": "demo-cafe-3",
+            "notes": "Last morning, no rush."
+          },
+          {
+            "start_time": "11:00",
+            "end_time": "12:30",
+            "kind": "sightseeing",
+            "title": "Viewpoint",
+            "place_id": "demo-attraction-4",
+            "notes": "Clear-day views."
+          },
+          {
+            "start_time": "13:15",
+            "end_time": "14:30",
+            "kind": "meal",
+            "title": "Farewell lunch",
+            "place_id": "demo-restaurant-3",
+            "notes": "Save room for dessert."
+          }
+        ]
+      }
+    ],
+    "grounding": "discovered_places_only"
+  },
+  "review": {
+    "verdict": "approve",
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "WEATHER_CONFLICT",
+        "message": "1 outdoor-type activities on a day with poor weather (precipitation probability 85%; conditions: rain (sample))",
+        "day": 3
+      },
+      {
+        "severity": "warning",
+        "code": "DEMO_DATA",
+        "message": "flights are sample data, not live information",
+        "day": null
+      },
+      {
+        "severity": "warning",
+        "code": "DEMO_DATA",
+        "message": "hotels are sample data, not live information",
+        "day": null
+      },
+      {
+        "severity": "warning",
+        "code": "DEMO_DATA",
+        "message": "weather are sample data, not live information",
+        "day": null
+      },
+      {
+        "severity": "warning",
+        "code": "DEMO_DATA",
+        "message": "places are sample data, not live information",
+        "day": null
+      },
+      {
+        "severity": "info",
+        "code": "NOT_A_FORECAST",
+        "message": "weather shows climate averages for some or all days, not a forecast",
+        "day": null
+      },
+      {
+        "severity": "info",
+        "code": "UNVERIFIED_RESEARCH",
+        "message": "destination notes have no sources",
+        "day": null
+      }
+    ],
+    "revision_requests": [],
+    "checks_run": [
+      "missing_information",
+      "itinerary_rules",
+      "geographic_feasibility",
+      "weather_conflicts",
+      "budget_consistency",
+      "data_quality"
+    ],
+    "geography": [
+      {
+        "day_number": 1,
+        "stops": 4,
+        "route_km": 5.3,
+        "best_order_km": 4.2,
+        "travel_minutes": 46,
+        "longest_hop_km": 3.6
+      },
+      {
+        "day_number": 2,
+        "stops": 4,
+        "route_km": 4.6,
+        "best_order_km": 2.0,
+        "travel_minutes": 47,
+        "longest_hop_km": 1.9
+      },
+      {
+        "day_number": 3,
+        "stops": 3,
+        "route_km": 4.2,
+        "best_order_km": 2.5,
+        "travel_minutes": 35,
+        "longest_hop_km": 2.5
+      }
+    ]
+  },
+  "warnings": [
+    "Sample data for development. Not a real price, rating or availability.",
+    "Layover durations are not supplied by providers; only the number of stops is compared.",
+    "The provider returned no booking links.",
+    "No ratings are available from this provider; none are shown.",
+    "Climate averages describe a typical year for these dates; they are NOT a forecast.",
+    "Destination notes are from the AI model's general knowledge: unverified, with no sources.",
+    "Includes sample (demo) prices: this total is not a real quote.",
+    "WEATHER_CONFLICT (day 3): 1 outdoor-type activities on a day with poor weather (precipitation probability 85%; conditions: rain (sample))",
+    "DEMO_DATA: flights are sample data, not live information",
+    "DEMO_DATA: hotels are sample data, not live information",
+    "DEMO_DATA: weather are sample data, not live information",
+    "DEMO_DATA: places are sample data, not live information",
+    "TravelMate does not book or pay for anything. Confirm prices, availability and opening hours with the provider before you book."
+  ],
+  "data_sources": [
+    {
+      "area": "flights",
+      "provider": "demo",
+      "provenance": "demo",
+      "attribution": null
+    },
+    {
+      "area": "hotels",
+      "provider": "demo",
+      "provenance": "demo",
+      "attribution": null
+    },
+    {
+      "area": "weather",
+      "provider": "demo",
+      "provenance": "demo",
+      "attribution": null
+    },
+    {
+      "area": "places",
+      "provider": "demo",
+      "provenance": "demo",
+      "attribution": null
+    },
+    {
+      "area": "destination_notes",
+      "provider": "ai_model",
+      "provenance": "model_knowledge",
+      "attribution": null
+    }
+  ],
+  "next_steps": [
+    "Connect live flight and hotel providers to get real prices and availability.",
+    "No booking links were provided; search the chosen flight with the airline or a provider."
+  ]
+}

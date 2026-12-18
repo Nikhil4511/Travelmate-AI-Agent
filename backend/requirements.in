@@ -1,0 +1,27 @@
+# Top-level backend/worker dependencies. Regenerate the pinned lock with:
+#   uv pip compile requirements.in --universal --python-version 3.12 -o requirements.txt
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+sqlalchemy[asyncio]
+asyncpg
+psycopg[binary,pool]
+alembic
+redis
+arq
+argon2-cffi
+pyjwt
+httpx
+structlog
+langchain
+langchain-openai
+langgraph
+langgraph-checkpoint-postgres
+langsmith
+google-adk
+litellm
+# litellm imports its MCP handler on any tool-calling request but only declares mcp as an extra
+mcp>=2.2.0,<3
+openai
+airportsdata  # offline IATA airport table (name, lat/lon) used to find the nearest airport

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 260">
+<defs>
+<linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8e3b4"/><stop offset="1" stop-color="#d9b46c"/></linearGradient>
+<linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#047857"/></linearGradient>
+<linearGradient id="thatch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a16207"/><stop offset="1" stop-color="#713f12"/></linearGradient>
+</defs>
+<path d="M20 236 Q 120 190 250 206 Q 380 196 440 236 Z" fill="url(#sand)"/>
+<g stroke="#7c4a1e" stroke-width="7" stroke-linecap="round"><path d="M60 236 L60 206"/><path d="M100 236 L100 204"/><path d="M140 236 L140 206"/><path d="M180 236 L180 208"/></g>
+<rect x="42" y="190" width="160" height="14" rx="3" fill="#a16207"/>
+<rect x="58" y="146" width="128" height="46" rx="4" fill="#fde7b0"/>
+<rect x="78" y="160" width="26" height="32" rx="2" fill="#7c4a1e"/><rect x="124" y="158" width="38" height="22" rx="2" fill="#7dd3fc"/>
+<path d="M42 150 L122 92 L202 150 Z" fill="url(#thatch)"/>
+<path d="M60 146 L122 100 L184 146" fill="none" stroke="#facc15" stroke-width="2" opacity=".5"/>
+<path d="M356 232 Q 340 160 372 84" fill="none" stroke="#7c4a1e" stroke-width="12" stroke-linecap="round"/>
+<g fill="url(#leaf)"><path d="M372 84 Q 330 60 292 86 Q 334 74 372 84 Z"/><path d="M372 84 Q 352 38 312 34 Q 350 52 372 84 Z"/><path d="M372 84 Q 384 36 424 30 Q 392 52 372 84 Z"/><path d="M372 84 Q 420 70 452 98 Q 410 84 372 84 Z"/><path d="M372 84 Q 400 104 410 142 Q 388 112 372 84 Z"/><path d="M372 84 Q 346 108 350 146 Q 360 112 372 84 Z"/></g>
+<circle cx="366" cy="92" r="7" fill="#7c4a1e"/><circle cx="380" cy="94" r="7" fill="#5b3414"/>
+</svg>

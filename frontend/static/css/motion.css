@@ -1,0 +1,90 @@
+/* Motion layer: additive polish only. The landing art (plane, clouds, sea), page fade-in and tab hop already animate
+   in skin3d.css and are left alone here. Everything animated is wrapped in prefers-reduced-motion: no-preference,
+   uses transform/opacity only, and never hides content until an animation ends (content is visible by default). */
+
+:root {
+  --mo-ease: cubic-bezier(.2, .7, .2, 1);
+  --mo-fast: 160ms;
+  --mo-med: 280ms;
+  --mo-lift: rgba(20, 60, 110, .18);
+}
+
+/* Footer links and legal page: static styles (no motion) */
+.st-key-tm_footer_links { margin-top: var(--tm-space-2); }
+.st-key-tm_footer_links a, .st-key-tm_footer_links p { font-size: var(--tm-text-xs); }
+.tm-toc { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 18px; }
+.tm-toc a { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--tm-border); text-decoration: none; font-weight: 600; min-height: 36px; display: inline-flex; align-items: center; }
+.tm-legal { padding: 20px 22px; margin: 0 0 18px; border: 1px solid var(--tm-border); border-radius: 18px; background: var(--sk-panel, transparent); scroll-margin-top: 90px; }
+.tm-legal h2 { margin: 0 0 8px; }
+.tm-legal h3 { margin: 16px 0 4px; font-size: 1.05rem; }
+.tm-legal p, .tm-legal li { line-height: 1.65; max-width: 78ch; }
+html { scroll-behavior: auto; }
+
+/* Keyboard focus is always visible (also for reduced-motion users) */
+.stApp a:focus-visible, .stApp button:focus-visible, .stApp [role="tab"]:focus-visible,
+.stApp [data-testid="stRadioOption"]:focus-within { outline: 3px solid rgba(37, 99, 235, .55); outline-offset: 2px; }
+
+@media (min-width: 0) and (max-width: 640px) { .tm-toc a { flex: 1 1 auto; justify-content: center; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+
+  @keyframes mo-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-pop { from { transform: scale(.4); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+  @keyframes mo-slide-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-indicator { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  /* Page entrance: title, notices, then blocks in a short stagger */
+  .stApp [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > div { animation: mo-rise var(--mo-med) var(--mo-ease) both; }
+  .stApp [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > div:nth-child(2) { animation-delay: 40ms; }
+  .stApp [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > div:nth-child(3) { animation-delay: 80ms; }
+  .stApp [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > div:nth-child(4) { animation-delay: 120ms; }
+  .stApp [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > div:nth-child(n+5) { animation-delay: 160ms; }
+
+  /* Cards: lift on hover, press on active */
+  .tm-card, .tm-kpi, .tm-legal, .sk-ex-item, .sk-fsum, [class*="st-key-tripcard_"] {
+    transition: transform var(--mo-fast) var(--mo-ease), box-shadow var(--mo-fast) var(--mo-ease);
+  }
+  .tm-card:hover, .tm-kpi:hover, .sk-ex-item:hover, [class*="st-key-tripcard_"]:hover { transform: translateY(-3px); box-shadow: 0 12px 26px var(--mo-lift); }
+  .tm-card:active, [class*="st-key-tripcard_"]:active { transform: translateY(-1px); }
+
+  /* Buttons and links */
+  .stApp button, .stApp [data-testid="stBaseLinkButton-secondary"], .stApp [data-testid="stPageLink-NavLink"] {
+    transition: transform var(--mo-fast) var(--mo-ease), box-shadow var(--mo-fast) var(--mo-ease), filter var(--mo-fast) var(--mo-ease);
+  }
+  .stApp button:hover:not(:disabled) { transform: translateY(-1px); }
+  .stApp button:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+  .stApp button:disabled { filter: saturate(.5); }
+
+  /* Header tabs: indicator grows under the active tab */
+  .st-key-tm_tabs [class*="st-key-tabon_"] { position: relative; }
+  .st-key-tm_tabs [class*="st-key-tabon_"]::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 4px; height: 3px; border-radius: 3px; background: currentColor; opacity: .55; transform-origin: center; animation: mo-indicator var(--mo-med) var(--mo-ease) both; }
+  .st-key-tm_tabs [class*="st-key-tab_"] { transition: transform var(--mo-fast) var(--mo-ease); }
+  .st-key-tm_tabs [class*="st-key-tab_"]:hover { transform: translateY(-2px); }
+
+  /* Inputs: focus glow */
+  .stApp [data-testid="stTextInputRootElement"], .stApp [data-testid="stSelectbox"] [role="group"], .stApp [data-testid="stDateInput"] > div:last-child, .stApp textarea {
+    transition: box-shadow var(--mo-fast) var(--mo-ease), border-color var(--mo-fast) var(--mo-ease);
+  }
+  .stApp [data-testid="stTextInputRootElement"]:focus-within, .stApp [data-testid="stSelectbox"] [role="group"]:focus-within { box-shadow: 0 0 0 4px rgba(47, 128, 201, .22); }
+
+  /* Radio: the selected circle pops in */
+  .stApp [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child > div { animation: mo-pop 200ms var(--mo-ease) both; }
+  .stApp [data-testid="stRadioOption"] { transition: background var(--mo-fast) var(--mo-ease), border-color var(--mo-fast) var(--mo-ease); }
+
+  /* Toasts and notices */
+  .stApp [data-testid="stToast"] { animation: mo-slide-in var(--mo-med) var(--mo-ease) both; }
+  .stApp [data-testid="stAlert"], .tm-notice { animation: mo-rise var(--mo-med) var(--mo-ease) both; }
+
+  /* Progress bar eases */
+  .stApp [data-testid="stProgress"] > div > div > div { transition: width 400ms var(--mo-ease); }
+
+  /* Legal sections: fade in as they scroll into view where supported; visible everywhere else */
+  @supports (animation-timeline: view()) {
+    .tm-legal { animation: mo-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+  }
+}
+
+@media (max-width: 640px) {
+  .stApp button, .stApp [data-testid="stBaseLinkButton-secondary"] { min-height: 44px; }
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 240">
+<defs>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e7edf5"/><stop offset="1" stop-color="#9fb0c7"/></linearGradient>
+<linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset="1" stop-color="#8a9bb3"/></linearGradient>
+<linearGradient id="far" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#b9c6d8"/><stop offset="1" stop-color="#e9eef5"/></linearGradient>
+<linearGradient id="fin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7be5"/><stop offset="1" stop-color="#0b3f9a"/></linearGradient>
+<linearGradient id="eng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5fa"/><stop offset="1" stop-color="#7d8ea8"/></linearGradient>
+</defs>
+<path d="M250 92 L196 42 L236 36 L350 88 Z" fill="url(#far)"/>
+<path d="M44 108 L16 150 L46 152 L108 124 Z" fill="url(#far)"/>
+<path d="M44 108 L22 38 L68 36 L120 96 Z" fill="url(#fin)"/>
+<path d="M18 124 C18 98 92 80 206 78 L446 86 C494 88 520 100 520 114 C520 130 494 142 446 144 L206 150 C92 152 18 146 18 124 Z" fill="url(#body)"/>
+<path d="M30 134 C96 142 210 146 446 138 C490 136 512 128 518 118 C512 134 490 146 446 148 L206 154 C96 156 30 150 30 134 Z" fill="#1d5fd0" opacity=".9"/>
+<path d="M452 94 L486 98 L500 108 L462 108 Z" fill="#0f2a5c"/>
+<g fill="#38bdf8" stroke="#0b3f9a" stroke-width="1.2"><circle cx="150" cy="108" r="5"/><circle cx="174" cy="108" r="5"/><circle cx="198" cy="108" r="5"/><circle cx="222" cy="108" r="5"/><circle cx="246" cy="108" r="5"/><circle cx="270" cy="108" r="5"/><circle cx="294" cy="108" r="5"/><circle cx="318" cy="108" r="5"/><circle cx="342" cy="108" r="5"/><circle cx="366" cy="108" r="5"/><circle cx="390" cy="108" r="5"/><circle cx="414" cy="108" r="5"/></g>
+<path d="M270 134 L150 214 L204 222 L372 142 Z" fill="url(#wing)"/>
+<path d="M150 214 L204 222 L212 216 L160 208 Z" fill="#1d5fd0"/>
+<ellipse cx="262" cy="186" rx="38" ry="17" fill="url(#eng)"/>
+<ellipse cx="228" cy="186" rx="9" ry="14" fill="#1b2a44"/>
+<path d="M52 120 L420 118" stroke="#c4d0e0" stroke-width="1.4" fill="none"/>
+</svg>

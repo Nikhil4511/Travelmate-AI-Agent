@@ -1,0 +1,178 @@
+{# Reusable UI macros. Every dynamic value is auto-escaped (Jinja autoescape ON). #}
+{% macro badge(kind, label) -%}<span class="tm-badge tm-badge--{{ kind }}">{{ label }}</span>{%- endmacro %}
+
+{% macro chips(items) -%}{% for item in items %}<span class="tm-chip">{{ item }}</span>{% endfor %}{%- endmacro %}
+
+{% macro notice(kind, title, text) -%}
+<div class="tm-notice tm-notice--{{ kind }}" role="{{ 'alert' if kind == 'error' else 'note' }}"><b>{{ title }}</b><span>{{ text }}</span></div>
+{%- endmacro %}
+
+{% macro kpi(label, value, hint) -%}
+<div class="tm-kpi tm-reveal"><div class="tm-kpi-label">{{ label }}</div><div class="tm-kpi-value">{{ value }}</div><div class="tm-kpi-hint">{{ hint }}</div></div>
+{%- endmacro %}
+
+{% macro brandbar(right) -%}
+<div class="tm-brandbar"><span class="tm-logo"><span class="tm-logo-mark" aria-hidden="true">✈</span>TravelMate AI</span><span class="tm-user">{{ right }}</span></div>
+{%- endmacro %}
+
+{% macro hero(eyebrow, title, sub) -%}
+<section class="tm-hero tm-reveal"><span class="tm-eyebrow">{{ eyebrow }}</span><h1>{{ title }}</h1><p>{{ sub }}</p></section>
+{%- endmacro %}
+
+{% macro page_title(title, sub) -%}
+<h1 class="tm-page-title">{{ title }}</h1><p class="tm-page-sub">{{ sub }}</p>
+{%- endmacro %}
+
+{% macro section_title(text) -%}<h2 class="tm-section-title">{{ text }}</h2>{%- endmacro %}
+
+{% macro stepper(steps, current) -%}
+<ol class="tm-stepper" aria-label="Progress">
+{% for label in steps %}<li {% if loop.index0 == current %}aria-current="step"{% elif loop.index0 < current %}class="tm-done"{% endif %}><span class="tm-step-label">{{ label }}</span></li>{% endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro dest_card(name, sub) -%}
+<div class="tm-card tm-dest tm-reveal"><h3>{{ name }}</h3><p>{{ sub }}</p></div>
+{%- endmacro %}
+
+{% macro feature_card(num, title, text) -%}
+<div class="tm-card tm-reveal"><div class="tm-step-num">{{ num }}</div><h3>{{ title }}</h3><p>{{ text }}</p></div>
+{%- endmacro %}
+
+{% macro info_card(title, lines, accent=false) -%}
+<div class="tm-card {{ 'tm-card--accent' if accent }}"><h3>{{ title }}</h3>{% for line in lines %}<p>{{ line }}</p>{% endfor %}</div>
+{%- endmacro %}
+
+{% macro list_card(title, items) -%}
+<div class="tm-card"><h3>{{ title }}</h3>{% if items %}<ul>{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p>Nothing to show.</p>{% endif %}</div>
+{%- endmacro %}
+
+{% macro explore_section(title, entries) -%}
+<section class="sk-ex"><h3>{{ title }}</h3>
+{% if entries %}<div class="sk-ex-grid">{% for text, image, status, url in entries %}
+<article class="sk-ex-item">{% if image or status == 'pending' %}<div class="sk-ex-img{% if status == 'pending' %} sk-ex-img--loading{% endif %}">{% if image %}<img src="{{ image }}" alt="" loading="lazy">{% endif %}</div>{% endif %}<p>{{ text }}</p><a class="sk-ex-more" href="{{ url }}" target="_blank" rel="noopener noreferrer">Read more on DuckDuckGo &#8599;</a></article>{% endfor %}</div>
+{% else %}<p>Nothing to show.</p>{% endif %}</section>
+{%- endmacro %}
+
+{% macro trip_card(trip) -%}
+<div class="tm-card tm-reveal"><h3>{{ trip.title }}</h3><p>{{ trip.destination }} · {{ trip.dates }}</p>
+<p>{{ trip.travelers }} · {{ trip.nights }}</p>{{ badge(trip.badge_kind, trip.status) }}</div>
+{%- endmacro %}
+
+{% macro agent_board(agents) -%}
+<div class="tm-pipeline" role="list">{% for a in agents %}<div class="tm-agent tm-reveal" role="listitem"><b>{{ a.name }}</b><small>{{ a.detail }}</small><div>{{ badge(a.kind, a.label) }}</div></div>{% endfor %}</div>
+{%- endmacro %}
+
+{% macro flight_row(f) -%}
+<div class="tm-row {{ 'tm-row--selected' if f.selected }}">
+  <div><b>{{ f.airline }}</b><div class="tm-muted">{{ f.number }} · {{ f.stops }} stop{{ '' if f.stops == 1 else 's' }}</div>{% if f.cabin %}<span class="sk-fchip sk-fchip--cabin">{{ f.cabin }}</span>{% endif %}{{ chips(f.tags) }}</div>
+  <div><b>{{ f.departs }}</b><div class="tm-muted">Take-off{% if f.from_place %} from {{ f.from_place }}{% endif %}</div></div>
+  <div><b>{{ f.arrives }}</b><div class="tm-muted">Landing{% if f.to_place %} at {{ f.to_place }}{% endif %} · {{ f.duration }}</div></div>
+  <div><b>{{ f.price_text }}</b>{% if f.price_note %}<div class="tm-muted">{{ f.price_note }}</div>{% endif %}<div>{{ badge(f.badge_kind, f.badge_label) }}{% if f.selected %} {{ badge('info', 'Chosen for your plan') }}{% endif %}</div></div>
+</div>
+{%- endmacro %}
+
+{% macro flight_summary(s) -%}
+<section class="sk-fsum"><div class="sk-fsum-route">{{ s.route }}</div>
+{% if s.from_place or s.to_place %}<div class="sk-fsum-air"><span><b>Take-off airport</b>{{ s.from_place or "not given" }}</span><span><b>Landing airport</b>{{ s.to_place or "not given" }}</span></div>{% endif %}
+<div class="sk-fsum-chips">{% if s.trip %}<span class="sk-fchip sk-fchip--trip">{{ s.trip }}</span>{% endif %}{% if s.cabin %}<span class="sk-fchip sk-fchip--cabin">{{ s.cabin }}</span>{% endif %}{% if s.travellers %}<span class="sk-fchip sk-fchip--pax">{{ s.travellers }}</span>{% endif %}{% if s.dates %}<span class="sk-fchip">{{ s.dates }}</span>{% endif %}</div>
+<p>{{ s.scope }}</p></section>
+{%- endmacro %}
+
+{% macro hotel_row(h) -%}
+<div class="tm-row {{ 'tm-row--selected' if h.selected }}">
+  <div><b>{{ h.name }}</b><div class="tm-muted">{{ h.rating }}</div>{{ chips(h.tags) }}</div>
+  <div><b>{{ h.per_night_text }}</b><div class="tm-muted">Per night</div></div>
+  <div><b>{{ h.total_text }}</b><div class="tm-muted">Whole stay</div></div>
+  <div>{{ badge(h.badge_kind, h.badge_label) }}{% if h.selected %} {{ badge('info', 'Chosen for your plan') }}{% endif %}<div class="tm-muted">{{ h.amenities | join(', ') }}</div></div>
+</div>
+{%- endmacro %}
+
+{% macro timeline_day(day) -%}
+<section class="tm-card tm-day tm-reveal" aria-label="Day {{ day.number }}">
+  <div class="tm-day-head"><h3>Day {{ day.number }}{% if day.date_text %} · {{ day.date_text }}{% endif %}</h3>
+    {% if day.weather_text %}{{ badge(day.weather_kind, day.weather_text) }}{% endif %}
+    {% if day.geography_text %}<span class="tm-muted">{{ day.geography_text }}</span>{% endif %}</div>
+  <ul class="tm-timeline">
+  {% for a in day.activities %}<li><span class="tm-time">{{ a.time }}</span> <span class="tm-what">{{ a.title }}</span>
+    {% if a.place_name %}<div class="tm-muted">{{ a.place_name }}{% if a.place_badge %} {{ badge(a.place_badge_kind, a.place_badge) }}{% endif %}</div>{% endif %}
+    {% if a.notes %}<div class="tm-note">{{ a.notes }}</div>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{%- endmacro %}
+
+{% macro status_panel(title, message, rows) -%}
+<section class="tm-card" aria-labelledby="tm-status-title"><h2 id="tm-status-title">{{ title }}</h2><p>{{ message }}</p>
+{% if rows %}<ul class="tm-status-list">{% for row in rows %}<li class="tm-status-row"><span class="tm-status-name">{{ row.name }}</span><span><span class="tm-status-meta">{{ row.meta }}</span>{{ badge(row.kind, row.label) }}</span></li>{% endfor %}</ul>{% endif %}</section>
+{%- endmacro %}
+
+{% macro scene_hero(title, sub, pill) -%}
+<section class="sk-hero tm-reveal"><div class="sk-scene" aria-hidden="false">
+<div class="sk-sun"></div><div class="sk-cloud c1"></div><div class="sk-cloud c2"></div><div class="sk-cloud c3"></div>
+<div class="sk-sea s1"></div><div class="sk-sea s2"></div><div class="sk-island"></div><div class="sk-sea s3"></div>
+<div class="sk-copy"><h1>{{ title }}</h1><p>{{ sub }}</p><span class="sk-pill"><span class="sk-dots"><i></i><i></i><i></i></span>{{ pill }}</span></div>
+</div><div class="sk-plane-wrap" aria-hidden="true"><div class="sk-plane"></div></div></section>
+{%- endmacro %}
+
+{% macro sources_block(items) -%}
+<aside class="sk-sources" aria-label="Sources"><b>Source from</b>{% for it in items %}<span>{{ it.area }}: {{ it.text }}</span>{% endfor %}</aside>
+{%- endmacro %}
+
+{% macro idea_card(name, state, tagline, categories, image_url, credit) -%}
+<article class="sk-idea">
+  <div class="sk-idea-img">{% if image_url %}<img src="{{ image_url }}" alt="{{ name }}" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+    <span class="sk-idea-place">{{ name }}</span></div>
+  <div class="sk-idea-body">
+    <div class="sk-idea-chips">{% for c in categories %}<span data-cat="{{ c }}">{{ c }}</span>{% endfor %}</div>
+    <h3>{{ name }}</h3><p class="sk-idea-state">{{ state }}</p><p>{{ tagline }}</p>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro story_hero(title, kicker, image_url) -%}
+<section class="sk-story">
+  {% if image_url %}<img src="{{ image_url }}" alt="{{ title }}" referrerpolicy="no-referrer" loading="eager" fetchpriority="high" decoding="async">{% endif %}
+  <div class="sk-story-shade"><span>{{ kicker }}</span><h1>{{ title }}</h1></div>
+</section>
+{%- endmacro %}
+
+{% macro stats_band(items) -%}
+<section class="sk-stats">{% for value, label in items %}<div><b>{{ value }}</b><span>{{ label }}</span></div>{% endfor %}</section>
+{%- endmacro %}
+
+{% macro review_card(kind, title, detail, fix) -%}
+<div class="sk-note sk-note--{{ kind }}" role="note">
+  <span class="sk-note-mark" aria-hidden="true"></span>
+  <div class="sk-note-text">
+    <h4>{{ title }}</h4>
+    {% if detail %}<p class="sk-note-detail">{{ detail }}</p>{% endif %}
+    {% if fix %}<p class="sk-note-fix"><b>What to do</b>{{ fix }}</p>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro cost_card(title, subtitle, icon, amount, badge, badge_kind, plain, sources) -%}
+<article class="sk-cost sk-cost--{{ badge_kind }}">
+  <span class="sk-cost-icon" style="--ic: var(--sk-ic-{{ icon }})" aria-hidden="true"></span>
+  <div class="sk-cost-main">
+    <div class="sk-cost-top"><strong>{{ title }}</strong><em>{{ badge }}</em></div>
+    {% if subtitle %}<div class="sk-cost-sub">{{ subtitle }}</div>{% endif %}
+    <p>{{ plain }}</p>
+    {% if sources %}<small>Looked up on {{ sources }}</small>{% endif %}
+  </div>
+  <div class="sk-cost-amount">{{ amount }}</div>
+</article>
+{%- endmacro %}
+
+{% macro cost_summary(total, caption, chip, pct, budget_text, who="") -%}
+<section class="sk-costsum">
+  <div>{% if who %}<span class="sk-who">{{ who }}</span>{% endif %}<span>Estimated trip cost</span><b>{{ total }}</b><small>{{ caption }}</small></div>
+  <div class="sk-costsum-side"><em>{{ chip }}</em>
+    {% if budget_text %}<div class="sk-meter"><i style="width: {{ pct }}%"></i></div><small>{{ budget_text }}</small>{% endif %}</div>
+</section>
+{%- endmacro %}
+
+
+{% macro tip_tiles(items) -%}
+<section class="sk-tips">{% for title, text in items %}<article class="sk-tip sk-tip--{{ loop.index }}"><b>{{ title }}</b><p>{{ text }}</p></article>{% endfor %}</section>
+{%- endmacro %}

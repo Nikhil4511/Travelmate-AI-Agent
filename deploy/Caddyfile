@@ -1,0 +1,46 @@
+# TLS-terminating reverse proxy in front of Streamlit. Caddy obtains and renews the certificate itself (Let's Encrypt)
+# for {$DOMAIN}: DNS A/AAAA must point at this host and ports 80 and 443 must be reachable.
+{
+	admin off
+	email {$ACME_EMAIL}
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		# Streamlit needs inline/eval script and style. Map tiles come from OpenStreetMap; the folium map frame loads
+		# Leaflet from public CDNs. Nothing else may be framed, embedded or posted to.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://code.jquery.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' wss://{$DOMAIN}; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	# Streamlit health endpoint for external monitors
+	@health path /_stcore/health
+	handle @health {
+		reverse_proxy {$UPSTREAM:frontend:8501}
+	}
+
+	handle {
+		reverse_proxy {$UPSTREAM:frontend:8501} {
+			# Streamlit uses WebSockets; Caddy upgrades them automatically.
+			flush_interval -1
+			transport http {
+				read_timeout 5m
+			}
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
